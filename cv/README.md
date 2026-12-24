@@ -10,9 +10,11 @@ can rebuild it without leaving the repo.
 - `hpc.tex`: **default and master**. Headline `Software Engineer (HPC & GPU)`;
   project order: `dist-patoh` thesis, SpMV, parallel MST, distributed KV;
   CTM achievement; no Guardian, no Hybrid V2.
-- `backend.tex`: legacy backend-first variant, kept only for old links and
-  comparison. It is **not** the default and is not maintained.
-- `backend.typ`: Typst port of the legacy backend variant. Not used by the site.
+- `backend.tex`: full-stack/backend variant for Full-Stack/Backend roles. Headline
+  `Software Engineer (Full-Stack, Backend & Cloud)`; bounded KAIROS ownership,
+  backend/cloud project framing, and role-aligned skills. Not the default; build
+  on demand with `make backend`.
+- `backend.typ`: Typst port of the backend variant, kept 1:1 with `backend.tex`.
 
 Build locally with the user-local Tectonic binary (no sudo needed):
 
@@ -21,9 +23,8 @@ cd cv && make
 ```
 
 Outputs in `public/`: `Elia_Gatti_CV.pdf` (master, the download name),
-`elia_gatti_cv.pdf` (legacy URL), and `elia_gatti_cv_hpc.pdf` (legacy name).
-`elia_gatti_cv_backend.pdf` is copied from the master to keep the old URL safe;
-`make backend` rebuilds the legacy backend source only on demand.
+`elia_gatti_cv.pdf` (legacy URL), `elia_gatti_cv_hpc.pdf` (legacy name), and
+`elia_gatti_cv_backend.pdf` (full-stack/backend variant, built by `make backend`).
 
 Numbers policy: no invented metrics, no forward-looking claims, no technique
 that is not in the code. The evidence map for every bullet is in
