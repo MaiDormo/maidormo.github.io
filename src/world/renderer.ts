@@ -19,6 +19,7 @@ import {
 export type Facing = 'down' | 'up' | 'left' | 'right';
 export type LightingMode = 'auto' | 'day' | 'dusk';
 export type Season = 'winter' | 'spring' | 'summer' | 'autumn';
+export type SeasonMode = 'auto' | Season;
 
 export interface BallState {
   x: number;

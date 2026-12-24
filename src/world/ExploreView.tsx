@@ -30,6 +30,7 @@ import {
   PlayerState,
   renderWorld,
   Season,
+  SeasonMode,
   SmoothCamera,
   WorldAssets,
 } from './renderer';
@@ -110,13 +111,17 @@ export const ExploreView = ({
   const [clockLabel, setClockLabel] = useState(() =>
     new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
   );
-  const [season, setSeason] = useState<Season>(() => getLocalSeason());
-  const seasonRef = useRef<Season>(season);
+  const [seasonMode, setSeasonMode] = useState<SeasonMode>('auto');
+  const [localSeason, setLocalSeason] = useState<Season>(() =>
+    getLocalSeason(),
+  );
+  const activeSeason: Season = seasonMode === 'auto' ? localSeason : seasonMode;
+  const seasonRef = useRef<Season>(activeSeason);
   const lightingRef = useRef<LightingMode>('auto');
 
   useEffect(() => {
-    seasonRef.current = season;
-  }, [season]);
+    seasonRef.current = activeSeason;
+  }, [activeSeason]);
   const zoomOffsetRef = useRef(0);
   const duskRef = useRef<number>(getLocalDuskFactor());
   const zoneIdRef = useRef<string | null>('town-square');
@@ -162,15 +167,18 @@ export const ExploreView = ({
     };
   }, []);
 
-  // Keep the local clock label fresh once per minute
+  // Keep the local clock label and auto season fresh
   useEffect(() => {
-    const tick = () =>
+    const tick = () => {
+      const now = new Date();
       setClockLabel(
-        new Date().toLocaleTimeString([], {
+        now.toLocaleTimeString([], {
           hour: '2-digit',
           minute: '2-digit',
         }),
       );
+      setLocalSeason(getLocalSeason(now));
+    };
     const id = window.setInterval(tick, 30_000);
     return () => window.clearInterval(id);
   }, []);
@@ -831,20 +839,22 @@ export const ExploreView = ({
         <button
           type="button"
           onClick={() =>
-            setSeason((s) =>
-              s === 'winter'
+            setSeasonMode((s) =>
+              s === 'auto'
                 ? 'spring'
                 : s === 'spring'
                   ? 'summer'
                   : s === 'summer'
                     ? 'autumn'
-                    : 'winter',
+                    : s === 'autumn'
+                      ? 'winter'
+                      : 'auto',
             )
           }
-          title="Season synced to calendar month. Click to switch."
+          title="Synced to calendar month. Click to switch Spring / Summer / Autumn / Winter / Auto."
           className="hidden cursor-pointer border-2 border-ink bg-paper/95 px-2.5 py-1 font-mono text-[11px] capitalize text-ink shadow-[3px_3px_0_#171512] transition-colors hover:bg-paper-2 md:inline-flex"
         >
-          {season}
+          {seasonMode === 'auto' ? `Auto · ${localSeason}` : seasonMode}
         </button>
         <button
           type="button"
@@ -949,11 +959,11 @@ export const ExploreView = ({
       >
         <div
           className={`relative ${
-            season === 'winter'
+            activeSeason === 'winter'
               ? 'bg-[#dde5ec]'
-              : season === 'spring'
+              : activeSeason === 'spring'
                 ? 'bg-[#9ec488]'
-                : season === 'autumn'
+                : activeSeason === 'autumn'
                   ? 'bg-[#b8a872]'
                   : 'bg-[#9ab082]'
           }`}
