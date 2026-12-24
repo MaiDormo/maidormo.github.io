@@ -1,16 +1,22 @@
 import { Config } from '../../types';
 import { useReveal } from '../../hooks/useReveal';
 import { PILL, PILL_PRIMARY } from '../../lib/styles';
-import { SparsityFigure } from '../ui/SparsityFigure';
 
 interface HeroProps {
   headline: Config['headline'];
   tagline: Config['tagline'];
   social: Config['social'];
   resume: Config['resume'];
+  onSwitchToExplore?: () => void;
 }
 
-export const Hero = ({ headline, tagline, social, resume }: HeroProps) => {
+export const Hero = ({
+  headline,
+  tagline,
+  social,
+  resume,
+  onSwitchToExplore,
+}: HeroProps) => {
   useReveal();
 
   return (
@@ -36,6 +42,15 @@ export const Hero = ({ headline, tagline, social, resume }: HeroProps) => {
 
         <p data-reveal className="mt-5 font-mono text-meta text-ink-2">
           Available March 2027 · EU citizen
+        </p>
+
+        <p
+          data-reveal
+          className="mt-6 max-w-[42ch] border-l border-accent pl-4 text-[14px] leading-relaxed text-ink-2"
+        >
+          I work on systems where the implementation choice has visible
+          consequences: memory, communication, throughput, failure recovery, or
+          latency.
         </p>
 
         <div
@@ -78,8 +93,35 @@ export const Hero = ({ headline, tagline, social, resume }: HeroProps) => {
         </p>
       </div>
 
-      <div data-reveal className="lg:col-span-5">
-        <SparsityFigure />
+      <div
+        data-reveal
+        className="flex flex-col items-start gap-4 lg:col-span-5 lg:items-end lg:pt-6 print:hidden"
+      >
+        {onSwitchToExplore && (
+          <button
+            type="button"
+            onClick={onSwitchToExplore}
+            className="group w-full max-w-sm cursor-pointer border-2 border-ink bg-paper-2 p-5 text-left shadow-[5px_5px_0_#171512] transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[7px_7px_0_#c2470b]"
+          >
+            <div className="flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.08em] text-accent">
+              <span>Playable map</span>
+              <span className="transition-transform group-hover:translate-x-1">
+                →
+              </span>
+            </div>
+            <div className="mt-2 font-serif text-[1.85rem] leading-tight text-ink">
+              Explore the village
+            </div>
+            <p className="mt-2 text-[14px] leading-relaxed text-ink-2">
+              Interactive demos for SpMV, hypergraph partitioning, Akka quorums,
+              and adaptive streaming, alongside work, hackathons, and running.
+            </p>
+            <div className="mt-4 inline-flex items-center gap-2 border-2 border-ink bg-accent px-4 py-2 font-mono text-[12px] text-paper transition-colors group-hover:bg-ink">
+              <span>Open map</span>
+              <span aria-hidden="true">→</span>
+            </div>
+          </button>
+        )}
       </div>
     </section>
   );

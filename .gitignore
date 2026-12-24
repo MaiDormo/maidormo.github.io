@@ -16,6 +16,7 @@ gitprofile.config.js
 vite.config.d.ts
 vite.config.js
 *.tsbuildinfo
+asset-raw/
 
 # Editor directories and files
 .vscode/*

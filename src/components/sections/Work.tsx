@@ -116,6 +116,11 @@ export const Work = ({ experiences }: WorkProps) => {
             {exp.description && (
               <p className="mt-1.5 text-[15px] text-ink-3">{exp.description}</p>
             )}
+            {exp.context && (
+              <p className="mt-3 max-w-[58ch] text-[15px] leading-relaxed text-ink-2">
+                {exp.context}
+              </p>
+            )}
             {exp.highlights && exp.highlights.length > 0 && (
               <Bullets items={exp.highlights} className="mt-4" />
             )}

@@ -54,6 +54,11 @@ export const Projects = ({ projects }: ProjectsProps) => {
             }
           >
             <h3 className="font-serif text-h3 text-ink">{project.title}</h3>
+            {project.context && (
+              <p className="mt-3 max-w-[58ch] text-[15px] leading-relaxed text-ink-2">
+                {project.context}
+              </p>
+            )}
             <Bullets items={project.highlights} className="mt-4" />
             <Tags items={project.techStack} className="mt-6" />
           </Entry>

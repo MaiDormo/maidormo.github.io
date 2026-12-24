@@ -30,6 +30,8 @@ const CONFIG = {
       title: 'dist-patoh: distributed GPU hypergraph partitioning',
       date: '2026–27',
       techStack: ['C++20', 'CUDA', 'NCCL', 'MPI'],
+      context:
+        'The question is whether a partitioning pipeline can keep billion-scale irregular graphs resident on GPUs without losing quality or determinism.',
       highlights: [
         'M.S. thesis (in progress): a GPU-resident distributed multilevel hypergraph partitioner that fits **multi-billion-pin graphs** without running out of GPU memory.',
         'Uses contiguous vertex blocks, owned small hyperedges and sharded hubs; implements parallel GPU coarsening, a GPU coarsest solver and k-way refinement.',
@@ -41,6 +43,8 @@ const CONFIG = {
       title: 'Sparse matrix-vector multiplication (SpMV)',
       date: '2025',
       techStack: ['CUDA', 'C', 'OpenMP'],
+      context:
+        'A kernel can win on ordinary sparse matrices and still lose badly when row-degree distribution changes. The useful result is finding that boundary.',
       highlights: [
         'Hybrid thread-per-row and warp-per-row CSR kernels on an NVIDIA A30; **649 GB/s**, 70% of peak, and 122 GFLOPS on a 2.4M-row matrix, 1.10× cuSPARSE.',
         'Diagnosed a measured trade-off on a 226M-row matrix: the adaptive schedule dropped from 60.0 to 22.4 GB/s after >800k-block launch overscheduling.',
@@ -51,6 +55,8 @@ const CONFIG = {
       title: 'Parallel minimum spanning tree',
       date: '2025',
       techStack: ['MPI', 'OpenMP', 'C'],
+      context:
+        'Parallelism only helps when data movement is predictable. This project tests that idea on a dense graph rather than a sparse benchmark that hides the cost.',
       highlights: [
         'Hybrid MPI + OpenMP Borůvka MST in C with a flat, cache-aligned symmetric adjacency matrix, **memory-mapped I/O (mmap)** and bulk collectives.',
         'Scaled from 2 to 32 MPI ranks on one 64-thread node; best **12.9× speedup** on 40k vertices (32 ranks × 2 threads, computation only).',
@@ -61,6 +67,8 @@ const CONFIG = {
       title: 'Fault-tolerant distributed key-value store',
       date: '2025',
       techStack: ['Java 21', 'Akka'],
+      context:
+        'The interesting failure is not “the node stopped”; it is preserving quorum semantics and client continuity while membership changes underneath it.',
       highlights: [
         'Consistent hashing, **N/W/R quorums**, versioned values and dynamic membership.',
         'Node-failure recovery without client disruption.',
@@ -71,6 +79,8 @@ const CONFIG = {
       title: 'MPEG-DASH performance analysis',
       date: '2024',
       techStack: ['Node.js', 'Mininet', 'AWS'],
+      context:
+        'Adaptive streaming is a control problem: network conditions change, so the thesis compared how a player behaves under both controlled and real network variability.',
       highlights: [
         'B.S. thesis: measured **adaptive streaming** under simulated (Mininet SDN) and real (AWS) networks.',
       ],
@@ -80,6 +90,29 @@ const CONFIG = {
   ],
 
   hackathons: [
+    {
+      event: 'EuroTech-Hong Kong Hackathon',
+      organizer: 'EuroTech Universities Alliance',
+      organizerLink: 'https://eurotech-universities.eu',
+      organizerLogo: '/logos/eurotech.png',
+      date: 'June 2026',
+      location: 'Munich, Germany',
+      team: [
+        'Tanmay Narang',
+        'Sun Eléonore Hyeyoung',
+        'Mar Minguez',
+        'Elia Gatti',
+      ],
+      title: 'Guardian: privacy-first eldercare',
+      description:
+        'Elderly monitoring for families split across the Hong Kong–Shenzhen border, built to work without cameras, wearables, or cloud.',
+      techStack: ['mmWave radar', 'Gemma 4 (on-device LLM)', 'Agentic AI'],
+      highlights: [
+        'Zero-config monitoring with **mmWave radar and an on-device Gemma 4 LLM**.',
+        'Behavioural drift tracking with real-time crisis alerting.',
+      ],
+      codeUrl: 'https://github.com/MaiDormo/Guardian',
+    },
     {
       event: 'CTM Challenge',
       organizer: 'University of Trento',
@@ -108,6 +141,8 @@ const CONFIG = {
       from: 'June 2026',
       to: 'Sept 2026',
       location: 'Klagenfurt, Austria',
+      context:
+        'The hard part was making sport-understanding and media-processing systems survive a public launch, not assembling an impressive demo.',
       companyLink: 'https://bitmovin.com',
       companyLogo: '/logos/bitmovin.png',
       highlights: [
@@ -136,6 +171,8 @@ const CONFIG = {
       from: 'May 2024',
       to: 'Sept 2024',
       location: 'Trento, Italy',
+      context:
+        'The platform problem was operational: modernize a treasury application and ship product work while reducing the infrastructure it needed.',
       companyLink: 'https://www.deda.com',
       companyLogo: '/logos/dedagroup.png',
       highlights: [

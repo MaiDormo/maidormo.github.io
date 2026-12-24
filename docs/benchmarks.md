@@ -11,6 +11,33 @@ haven't measured. This runbook gets you the numbers for ~$10–30 of cloud GPU.
 - Lambda Labs: A10/A100 on-demand, ~$0.60–1.50/hr.
 - GCP free trial: T4, slower but free; fine for correctness, weak for roofline.
 
+**Dev environment (learning + ladder work):** Colab/Kaggle are notebook-only —
+fine for single-file `!nvcc` smoke tests, not a C++ workflow. Real work needs
+ssh + toolchain, in this order:
+
+1. UniTN cluster (option zero): free, real nvcc/CMake/git over ssh, batch +
+   interactive (`salloc`/`srun`) sessions. VS Code Remote-SSH makes it feel
+   local. Do NOT assume refusal — MSc accounts routinely just need a
+   professor's sponsorship line (one sentence in the Vella email). Ask first.
+2. HPC Garage hardware (via Vella thread): same shape, possibly newer GPUs.
+3. Dead ends, verified Sept 2026 — do not chase: GCP $300 trial forbids GPUs
+   until you upgrade to a paid account; GitHub Student Pack DigitalOcean
+   $200 explicitly excludes GPU droplets (and DO left the pack).
+   Azure $100 student credit is worth one quota try for NC-series, low odds.
+4. The €0 compile/run split: `nvcc` compiles WITHOUT a GPU — the full
+   write/compile/fix loop runs on your laptop today. You only rent silicon
+   for execution: Kaggle notebook terminal (30h/week P100, ephemeral but
+   real) for small kernels, cheap spot after that.
+5. Cheap spot dev box as interactive backup (~€3–8/mo for a 3060-class box
+   at ~€0.15–0.30/hr, destroyed when idle): a persistent ssh env for the
+   ladder repo. Learning never needs more than this.
+6. One-time alternative: used RTX 2060 (~€150) / 3060 12GB (~€220) in a
+   desktop — unlimited learning + thesis dev-box hours, resellable, pays for
+   itself vs cloud within months. Only if you have a desktop to put it in.
+7. Nsight note: `ncu` CLI works headless over ssh — profile on the
+   cluster/spot box, copy the `.ncu-rep` home, inspect locally. No GUI
+   needed on the remote side.
+
 **Steps (same repo, `MaiDormo/cuda-SpMV`):**
 
 1. Clone + download matrices: `./scripts/download_matrices.sh`

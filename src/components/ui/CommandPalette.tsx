@@ -11,6 +11,8 @@ const JUMP_OFFSET_MOBILE = 128;
 interface CommandPaletteProps {
   social: Config['social'];
   resume: Config['resume'];
+  mode?: 'explore' | 'read';
+  onSwitchMode?: (mode: 'explore' | 'read') => void;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
@@ -23,6 +25,8 @@ const FOCUSABLE = 'input, button, [href], [tabindex]:not([tabindex="-1"])';
 export const CommandPalette = ({
   social,
   resume,
+  mode = 'read',
+  onSwitchMode,
   open,
   onOpenChange,
 }: CommandPaletteProps) => {
@@ -38,8 +42,25 @@ export const CommandPalette = ({
 
   const jump = useCallback(
     (id: string) => {
-      const el = document.getElementById(id);
       close();
+      if (mode === 'explore' && onSwitchMode) {
+        onSwitchMode('read');
+        window.setTimeout(() => {
+          const el = document.getElementById(id);
+          if (el) {
+            const offset =
+              window.innerWidth < 768
+                ? JUMP_OFFSET_MOBILE
+                : JUMP_OFFSET_DESKTOP;
+            window.scrollTo({
+              top: el.getBoundingClientRect().top + window.scrollY - offset,
+              behavior: 'smooth',
+            });
+          }
+        }, 60);
+        return;
+      }
+      const el = document.getElementById(id);
       if (el) {
         const offset =
           window.innerWidth < 768 ? JUMP_OFFSET_MOBILE : JUMP_OFFSET_DESKTOP;
@@ -49,15 +70,28 @@ export const CommandPalette = ({
         });
       }
     },
-    [close],
+    [close, mode, onSwitchMode],
   );
 
   const commands = useMemo<Command[]>(() => {
-    const list: Command[] = SECTIONS.map((id) => ({
-      kind: 'goto',
-      label: `~/${id}`,
-      run: () => jump(id),
-    }));
+    const list: Command[] = [];
+    if (onSwitchMode) {
+      list.push({
+        kind: 'mode',
+        label: mode === 'explore' ? 'Read / CV view' : 'Explore village map',
+        run: () => {
+          onSwitchMode(mode === 'explore' ? 'read' : 'explore');
+          close();
+        },
+      });
+    }
+    SECTIONS.forEach((id) => {
+      list.push({
+        kind: 'goto',
+        label: `~/${id}`,
+        run: () => jump(id),
+      });
+    });
     list.push({
       kind: 'goto',
       label: '~/ (top)',
@@ -129,7 +163,7 @@ export const CommandPalette = ({
       },
     });
     return list;
-  }, [social, resume, jump, close]);
+  }, [social, resume, jump, close, mode, onSwitchMode]);
 
   const matched = useMemo(() => {
     const q = query.trim().toLowerCase();

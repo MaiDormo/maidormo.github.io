@@ -4,6 +4,7 @@ import { PILL } from '../../lib/styles';
 
 interface MastheadProps {
   resume: Config['resume'];
+  onSwitchToExplore?: () => void;
 }
 
 export const NAV = [
@@ -16,7 +17,7 @@ export const NAV = [
 const NAV_IDS = NAV.map((item) => item.id);
 
 /** Sticky hairline masthead: name, section links, and the CV. */
-export const Masthead = ({ resume }: MastheadProps) => {
+export const Masthead = ({ resume, onSwitchToExplore }: MastheadProps) => {
   const active = useActiveSection(NAV_IDS);
   // The hero already carries the name; the masthead only repeats it once the
   // reader has scrolled past it, like a running header.
@@ -55,6 +56,15 @@ export const Masthead = ({ resume }: MastheadProps) => {
               );
             })}
           </ul>
+          {onSwitchToExplore && (
+            <button
+              type="button"
+              onClick={onSwitchToExplore}
+              className="cursor-pointer rounded-full border border-ink bg-ink px-3 py-1.5 font-mono text-[12px] text-paper transition-colors hover:border-accent hover:bg-accent"
+            >
+              Explore
+            </button>
+          )}
           <a
             href={resume.fileUrl}
             target="_blank"

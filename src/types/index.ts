@@ -1,6 +1,8 @@
 export interface Project {
   title: string;
   techStack: string[];
+  /** The engineering question or constraint that gives the project a reason to exist. */
+  context?: string;
   /** Outcome bullets, mirrored from the CV. */
   highlights: string[];
   codeUrl?: string;
@@ -20,6 +22,8 @@ export interface Experience {
   to: string;
   location?: string;
   description?: string;
+  /** Short framing line that explains the engineering problem behind the role. */
+  context?: string;
   /** Outcome bullets, mirrored from the CV. */
   highlights?: string[];
   technologies?: string[];
