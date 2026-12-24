@@ -949,7 +949,13 @@ export const ExploreView = ({
       >
         <div
           className={`relative ${
-            season === 'winter' ? 'bg-[#dde5ec]' : 'bg-[#9ab082]'
+            season === 'winter'
+              ? 'bg-[#dde5ec]'
+              : season === 'spring'
+                ? 'bg-[#9ec488]'
+                : season === 'autumn'
+                  ? 'bg-[#b8a872]'
+                  : 'bg-[#9ab082]'
           }`}
           style={{ width: 88, height: 60 }}
         >

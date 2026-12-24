@@ -21,8 +21,6 @@ const CONFIG = {
   },
   resume: {
     fileUrl: '/Elia_Gatti_CV.pdf',
-    buttonText: 'CV',
-    showInNavbar: true,
   },
 
   projects: [

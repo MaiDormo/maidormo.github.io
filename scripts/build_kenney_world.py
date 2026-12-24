@@ -5,8 +5,11 @@ Build MaiDormo Valley pixel assets from the CC0 Kenney Tiny Town tileset
 matching 16x16 Kenney-style character sprites (4-frame walk cycle).
 
 Outputs under public/world/:
-  - kenney_town.png  (192x176, 12x11 tiles, palette-harmonized CC0 Tiny Town)
-  - characters.png   (192x32, 12x2 sprites, 16x16 each)
+  - kenney_town_spring.png  (192x176, 12x11 tiles, fresh spring & cherry blossom)
+  - kenney_town_summer.png  (192x176, 12x11 tiles, Warm Zine summer palette)
+  - kenney_town_autumn.png  (192x176, 12x11 tiles, warm ochre & crimson autumn)
+  - kenney_town_winter.png  (192x176, 12x11 tiles, snow-blanketed winter)
+  - characters.png          (192x32, 12x2 sprites, 16x16 each)
 """
 from io import BytesIO
 from pathlib import Path
@@ -275,9 +278,161 @@ def build_characters() -> Image.Image:
     return im
 
 
+def make_spring_kenney(graded: Image.Image) -> Image.Image:
+    """
+    Fresh Spring Blossom variant of the summer tileset:
+      - Bright fresh spring meadow green
+      - Yellow wildflowers (2,0) -> pink & cream spring blossoms
+      - Golden trees (cols 3, 9..11) -> cherry-blossom pink canopies (#f8ccd6 / #e395a8)
+      - Green pines & bushes -> vibrant fresh spring emerald
+    """
+    src = graded.convert("RGBA")
+    out = src.copy()
+    px_in = src.load()
+    px_out = out.load()
+
+    for y in range(src.height):
+        tile_row = y // 16
+        for x in range(src.width):
+            tile_col = x // 16
+            r, g, b, a = px_in[x, y]
+            if a == 0:
+                continue
+
+            rf, gf, bf = r / 255.0, g / 255.0, b / 255.0
+            h, s, v = colorsys.rgb_to_hsv(rf, gf, bf)
+            deg = h * 360.0
+
+            # 1) Ground meadow: brighter, crisper spring green + pink blossoms on (2,0)
+            is_grass_area = (
+                (tile_row <= 3 and tile_col <= 2)
+                or (tile_row == 3 and tile_col in (3, 4, 5, 6, 7))
+            )
+            if is_grass_area:
+                if tile_row == 0 and tile_col == 2 and (deg < 55 or deg > 300) and s > 0.25:
+                    px_out[x, y] = (248, 190, 206, a) if v < 0.9 else (254, 236, 240, a)
+                    continue
+                if 55 <= deg <= 165 and s > 0.16 and v > 0.35:
+                    nr, ng, nb = colorsys.hsv_to_rgb(
+                        (deg + 5.0) / 360.0,
+                        min(1.0, s * 1.12),
+                        min(1.0, v * 1.05),
+                    )
+                    px_out[x, y] = (int(nr * 255), int(ng * 255), int(nb * 255), a)
+                continue
+
+            # 2) Foliage: convert golden trees (col 3, cols 9..11) to crisp 2-tone cherry blossom pink
+            is_blossom_tree = tile_row <= 2 and (tile_col == 3 or tile_col >= 9)
+            if is_blossom_tree and 20 <= deg <= 62 and s > 0.28 and v > 0.35:
+                if v > 0.96:
+                    px_out[x, y] = (250, 206, 218, a)
+                elif v > 0.85:
+                    px_out[x, y] = (218, 134, 158, a)
+                else:
+                    px_out[x, y] = (176, 98, 122, a)
+                continue
+
+            # Fresh vibrant green on remaining spring trees & bushes
+            is_green_foliage = tile_row <= 2 and tile_col in (4, 5, 6, 7, 8)
+            if is_green_foliage and 55 <= deg <= 165 and s > 0.2 and v > 0.3:
+                nr, ng, nb = colorsys.hsv_to_rgb(
+                    (deg + 6.0) / 360.0,
+                    min(1.0, s * 1.15),
+                    min(1.0, v * 1.05),
+                )
+                px_out[x, y] = (int(nr * 255), int(ng * 255), int(nb * 255), a)
+
+    return out
+
+
+def make_autumn_kenney(graded: Image.Image) -> Image.Image:
+    """
+    Rich Golden & Crimson Autumn variant of the summer tileset:
+      - Meadow grass -> warm olive-ochre autumn grass + fallen orange/gold leaf flecks
+      - Green pines & bushes (cols 4..8) -> deep burnt-orange / crimson maple foliage
+      - Golden trees (cols 3, 9..11) -> richer honey-gold & amber foliage
+      - Subtle fallen leaves resting on upper roof courses
+    """
+    src = graded.convert("RGBA")
+    out = src.copy()
+    px_in = src.load()
+    px_out = out.load()
+
+    for y in range(src.height):
+        tile_row = y // 16
+        local_y = y % 16
+        for x in range(src.width):
+            tile_col = x // 16
+            r, g, b, a = px_in[x, y]
+            if a == 0:
+                continue
+
+            rf, gf, bf = r / 255.0, g / 255.0, b / 255.0
+            h, s, v = colorsys.rgb_to_hsv(rf, gf, bf)
+            deg = h * 360.0
+
+            # 1) Ground meadow -> warm golden-olive autumn grass
+            is_grass_area = (
+                (tile_row <= 3 and tile_col <= 2)
+                or (tile_row == 3 and tile_col in (3, 4, 5, 6, 7))
+            )
+            if is_grass_area:
+                if tile_row == 0 and tile_col == 2 and (deg < 55 or deg > 300) and s > 0.25:
+                    # Turn summer daisies into fallen terracotta & gold leaf clusters
+                    px_out[x, y] = (202, 86, 30, a) if v < 0.88 else (234, 176, 74, a)
+                    continue
+                if 55 <= deg <= 165 and s > 0.16 and v > 0.35:
+                    nr, ng, nb = colorsys.hsv_to_rgb(
+                        47.0 / 360.0,
+                        min(1.0, s * 0.86),
+                        v * 0.94,
+                    )
+                    px_out[x, y] = (int(nr * 255), int(ng * 255), int(nb * 255), a)
+                continue
+
+            # 2) Green trees & bushes (cols 4..8) -> warm crimson & burnt-rust autumn maple!
+            is_green_foliage = tile_row <= 2 and tile_col in (4, 5, 6, 7, 8)
+            if is_green_foliage:
+                if tile_col == 5 and tile_row == 2:
+                    continue
+                if 50 <= deg <= 165 and s > 0.2 and v > 0.28:
+                    if v > 0.72:
+                        px_out[x, y] = (228, 114, 52, a)
+                    elif v > 0.56:
+                        px_out[x, y] = (196, 78, 28, a)
+                    elif v > 0.42:
+                        px_out[x, y] = (156, 54, 22, a)
+                    else:
+                        px_out[x, y] = (112, 38, 18, a)
+                continue
+
+            # 3) Golden trees (cols 3, 9..11) -> deeper honey-gold & amber contrast
+            is_gold_foliage = tile_row <= 2 and (tile_col == 3 or tile_col >= 9)
+            if is_gold_foliage and 20 <= deg <= 62 and s > 0.25 and v > 0.32:
+                nr, ng, nb = colorsys.hsv_to_rgb(
+                    33.0 / 360.0,
+                    min(1.0, s * 1.08),
+                    v * 0.97,
+                )
+                px_out[x, y] = (int(nr * 255), int(ng * 255), int(nb * 255), a)
+                continue
+
+            # 4) Occasional warm golden fallen leaf speck on slate roofs (cols 0..2, row 4)
+            if (
+                tile_row == 4
+                and tile_col <= 2
+                and v > 0.35
+                and local_y in (4, 9, 13)
+                and (x * 7 + y * 13) % 29 == 0
+            ):
+                px_out[x, y] = (232, 178, 78, a)
+
+    return out
+
+
 def make_winter_kenney(graded: Image.Image) -> Image.Image:
     """
-    Create a cohesive Warm-Zine snowy winter variant of kenney_town.png:
+    Create a cohesive Warm-Zine snowy winter variant of the summer tileset:
       - Meadow grass & grass borders -> crisp warm snow blanket (#eef2f5 / #dce4eb)
       - Forest & tree tops -> snow-frosted evergreen pines
       - House roofs (rows 4..5) & castle battlements (row 8) -> cozy snowdrifts along upper ridges
@@ -377,15 +532,18 @@ def main():
     with ZipFile(ZIP_PATH) as zf:
         raw = zf.read("Tilemap/tilemap_packed.png")
     kenney = Image.open(BytesIO(raw))
-    graded = harmonize_kenney(kenney)
-    graded.save(OUT / "kenney_town.png")
-
-    winter = make_winter_kenney(graded)
-    winter.save(OUT / "kenney_town_winter.png")
+    summer = harmonize_kenney(kenney)
+    summer.save(OUT / "kenney_town_summer.png")
+    make_spring_kenney(summer).save(OUT / "kenney_town_spring.png")
+    make_autumn_kenney(summer).save(OUT / "kenney_town_autumn.png")
+    make_winter_kenney(summer).save(OUT / "kenney_town_winter.png")
 
     chars = build_characters()
     chars.save(OUT / "characters.png")
-    print("Built kenney_town.png, kenney_town_winter.png, and characters.png in", OUT)
+    print(
+        "Built seasonal tilesets (spring, summer, autumn, winter) + characters.png in",
+        OUT,
+    )
 
 
 if __name__ == "__main__":

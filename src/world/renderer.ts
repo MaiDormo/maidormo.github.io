@@ -95,8 +95,7 @@ export interface PlayerState {
 }
 
 export interface WorldAssets {
-  kenney: HTMLImageElement;
-  kenneyWinter: HTMLImageElement;
+  sheets: Record<Season, HTMLImageElement>;
   chars: HTMLImageElement;
 }
 
@@ -129,12 +128,13 @@ const loadImg = (src: string) =>
 
 export function loadWorldAssets(): Promise<WorldAssets> {
   return Promise.all([
-    loadImg('/world/kenney_town.png'),
+    loadImg('/world/kenney_town_spring.png'),
+    loadImg('/world/kenney_town_summer.png'),
+    loadImg('/world/kenney_town_autumn.png'),
     loadImg('/world/kenney_town_winter.png'),
     loadImg('/world/characters.png'),
-  ]).then(([kenney, kenneyWinter, chars]) => ({
-    kenney,
-    kenneyWinter,
+  ]).then(([spring, summer, autumn, winter, chars]) => ({
+    sheets: { spring, summer, autumn, winter },
     chars,
   }));
 }
@@ -245,14 +245,35 @@ function drawChar(
   }
 }
 
-/** Cached 1x terrain canvas (per winter/non-winter variant) eliminates sub-pixel tile seam hairlines! */
+const PITCH_TURF: Record<Season, [string, string]> = {
+  spring: ['#7fa868', '#8ab472'],
+  summer: ['#8ba870', '#96b479'],
+  autumn: ['#949a67', '#9fa471'],
+  winter: ['#a8bab3', '#b4c5be'],
+};
+
+const SEASON_BACKDROP: Record<Season, string> = {
+  spring: '#628a58',
+  summer: '#6a8559',
+  autumn: '#8f4726',
+  winter: '#5d7375',
+};
+
+const SEASON_SUN_RGB: Record<Season, string> = {
+  spring: '255, 248, 232',
+  summer: '255, 244, 212',
+  autumn: '255, 224, 178',
+  winter: '230, 242, 255',
+};
+
+/** Cached 1x terrain canvas (per season) eliminates sub-pixel tile seam hairlines! */
 let terrainCanvas: HTMLCanvasElement | null = null;
-let terrainWinterFlag: boolean | null = null;
+let terrainSeason: Season | null = null;
 
 function ensureTerrainBuffer(
   map: WorldMapData,
   sheet: HTMLImageElement,
-  isWinter: boolean,
+  season: Season,
 ): HTMLCanvasElement | null {
   if (typeof document === 'undefined') return null;
   const worldW = MAP_W * TILE;
@@ -261,14 +282,14 @@ function ensureTerrainBuffer(
     terrainCanvas &&
     terrainCanvas.width === worldW &&
     terrainCanvas.height === worldH &&
-    terrainWinterFlag === isWinter
+    terrainSeason === season
   ) {
     return terrainCanvas;
   }
   terrainCanvas = document.createElement('canvas');
   terrainCanvas.width = worldW;
   terrainCanvas.height = worldH;
-  terrainWinterFlag = isWinter;
+  terrainSeason = season;
   const tctx = terrainCanvas.getContext('2d');
   if (!tctx) return null;
   tctx.imageSmoothingEnabled = false;
@@ -314,16 +335,11 @@ function ensureTerrainBuffer(
     }
   }
 
-  // Mini football pitch below Broadcast Booth (frosty winter turf in winter, lush mown grass otherwise)
+  // Mini football pitch below Broadcast Booth with season-matched mown turf stripes
+  const [turfA, turfB] = PITCH_TURF[season];
   for (let y = 17; y <= 19; y++) {
     for (let x = 5; x <= 9; x++) {
-      tctx.fillStyle = isWinter
-        ? x % 2 === 0
-          ? '#a8bab3'
-          : '#b4c5be'
-        : x % 2 === 0
-          ? '#8ba870'
-          : '#96b479';
+      tctx.fillStyle = x % 2 === 0 ? turfA : turfB;
       tctx.fillRect(x * TILE, y * TILE, TILE, TILE);
     }
   }
@@ -431,12 +447,11 @@ export function renderWorld(
 ) {
   const dusk = Math.max(0, Math.min(1, duskFactor));
   const day = 1 - dusk;
-  const isWinter = season === 'winter';
-  const tileSheet = isWinter ? assets.kenneyWinter : assets.kenney;
+  const tileSheet = assets.sheets[season];
   ctx.imageSmoothingEnabled = false;
 
-  // Outside backdrop matches forest edge / snowy woods / twilight mood
-  ctx.fillStyle = lerpHex(isWinter ? '#5d7375' : '#6a8559', '#1f2235', dusk);
+  // Outside backdrop matches each season's forest edge / twilight mood
+  ctx.fillStyle = lerpHex(SEASON_BACKDROP[season], '#1f2235', dusk);
   ctx.fillRect(0, 0, width, height);
 
   ctx.save();
@@ -447,7 +462,7 @@ export function renderWorld(
   const worldH = MAP_H * TILE;
 
   // 1) Blit cached seamless 1x terrain + forest canopy in a single draw (zero tile seams!)
-  const terrain = ensureTerrainBuffer(map, tileSheet, isWinter);
+  const terrain = ensureTerrainBuffer(map, tileSheet, season);
   if (terrain) {
     ctx.drawImage(terrain, 0, 0);
   }
@@ -862,7 +877,7 @@ export function renderWorld(
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     const sun = ctx.createLinearGradient(0, 0, worldW * 0.75, worldH * 0.75);
-    const sunRgb = season === 'winter' ? '230, 242, 255' : '255, 244, 212';
+    const sunRgb = SEASON_SUN_RGB[season];
     sun.addColorStop(0, `rgba(${sunRgb}, ${(0.14 * day).toFixed(3)})`);
     sun.addColorStop(0.55, `rgba(${sunRgb}, ${(0.04 * day).toFixed(3)})`);
     sun.addColorStop(1, `rgba(${sunRgb}, 0)`);

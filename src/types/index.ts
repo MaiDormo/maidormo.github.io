@@ -85,8 +85,6 @@ export interface Social {
 
 export interface Resume {
   fileUrl: string;
-  buttonText?: string;
-  showInNavbar?: boolean;
 }
 
 export interface Config {

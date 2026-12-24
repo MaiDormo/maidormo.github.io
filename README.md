@@ -1,53 +1,50 @@
-# Elia Gatti Portfolio
+# maidormo.github.io
 
-Personal site at [maidormo.github.io](https://maidormo.github.io). React, TypeScript, Tailwind CSS 4, deployed to GitHub Pages.
+Personal site for Elia Gatti at [maidormo.github.io](https://maidormo.github.io).
 
-## Design
+The site opens into an interactive 2D pixel-art village (**Explore** mode) with a **Read / CV** toggle (also reachable via `#read` or `#cv`) for the plain editorial layout and print view.
 
-A light "technical editorial" layout: paper ground, ink text, one orange accent, serif display type over mono data. The design tokens (palette, type scale, section spacing) are the `@theme` block in `src/assets/index.css`; components compose those tokens and do not hardcode colours. Shared class recipes (links, pills, tags) live in `src/lib/styles.ts`.
+## What's inside
 
-- **Display**: Instrument Serif · **Body**: Plus Jakarta Sans · **Data**: JetBrains Mono (all self-hosted via `@fontsource`)
-- **Hero figure**: a deterministic sparse matrix drawn to canvas (`src/lib/sparsity.ts`, `src/components/ui/SparsityFigure.tsx`).
-- **Work figure**: a KAIROS segment timeline (`src/components/ui/SegmentTimeline.tsx`) drawn from `src/data/kairosFootball.ts`, a verbatim copy of the football sample the public demo at kairosapp.tech serves. `public/kairos-mark.png` is the product's public mark.
-- **Motion**: scroll reveal with hairlines that draw in (`src/lib/reveal.ts`); everything respects `prefers-reduced-motion`.
-- **Keyboard**: `/` or `⌘K` opens a command palette to jump, open links, or copy the email.
+- **Explore mode (`src/world/`)**: 44x30 tile map built with Kenney _Tiny Town_ (CC0) sprites, 8-way A\* click-to-walk with string-pulling, corner-sliding, local-time day/night lighting, calendar-synced seasons with dedicated spring/summer/autumn/winter tilesets, a kickable football pitch, and a lap timer on the North Park running track.
+- **Interactive demos (`src/demos/`)**:
+  - **HPC & GPU Lab**: tabbed modal for `dist-patoh` (4-GPU hypergraph partitioning), `cuda-SpMV` (CSR thread/warp/hybrid schedule and launch-cliff simulator), and `parallel-mst` (steppable Boruvka MST rounds).
+  - **Quorum Tower**: 5-node Akka KV consistent-hash ring with per-node versions, node kill/revive, and `N/W/R` dials.
+  - **Broadcast Booth**: adaptive bitrate stream simulator paired with the KAIROS football segment timeline and B.S. thesis.
+- **Read / CV mode (`src/components/sections/`)**: editorial view in paper (`#f6f3ec`), ink (`#171512`), and orange (`#c2470b`) using Instrument Serif, Plus Jakarta Sans, and JetBrains Mono. Press `/` or `⌘K` to open the command palette and switch modes or jump to sections.
 
-## Tech Stack
+## Stack
 
-- **Framework**: React 19 + TypeScript 5.8
-- **Build**: Vite 7
-- **Styling**: Tailwind CSS 4
-- **PWA**: vite-plugin-pwa + Workbox
-- **Package Manager**: Bun
+- React 19, TypeScript, Vite 7, Tailwind CSS 4
+- `vite-plugin-pwa` (Workbox)
+- Bun (package manager), GitHub Pages (deploy via Actions)
 
-## Development
+## Commands
 
 ```bash
 bun install
-bun run dev        # Start dev server
-bun run build      # Type-check + production build
-bun run preview    # Preview production build
+bun run dev        # local dev server
+bun run build      # type-check + production build
+bun run preview    # serve dist/
+bun run lint       # ESLint (--max-warnings 0)
+bun run prettier   # formatting check
 ```
 
-## Linting & Formatting
+To regenerate the processed tilesets (`public/world/kenney_town_{spring,summer,autumn,winter}.png` and `characters.png`), place `kenney_tiny-town.zip` in `asset-raw/` (gitignored) and run:
 
 ```bash
-bun run lint       # ESLint
-bun run prettier   # Prettier check
+python3 scripts/build_kenney_world.py
 ```
 
 ## Content
 
-Everything on the page (roles, projects, hackathons, education, skills, social links, SEO copy) is configured in `gitprofile.config.ts`. The CV is `public/elia_gatti_cv.pdf`; replace the file to update the download.
+Roles, projects, hackathons, education, skills, social links, and SEO metadata live in `gitprofile.config.ts`. The downloadable CV PDF is `public/Elia_Gatti_CV.pdf`.
 
-## Logos
+## Credits
 
-`public/logos/*.png` are monochrome ink renderings of third-party marks, shown small next to the organisation they identify: Bitmovin (from the KAIROS repo's white wordmark, inverted), Dedagroup (deda.com footer SVG, recoloured), EuroTech Universities Alliance (their 15-years lockup, inverted), University of Trento (the logo file on English Wikipedia, which is marked non-free fair use there). They are used for identification only; replace or remove any on request from the owner.
-
-## Icons and OG image
-
-`public/favicon*.png`, `favicon.ico`, `apple-touch-icon.png`, and `logo.png` are rendered from a single SVG (a 4×4 sparsity pattern spelling an E) with `rsvg-convert` and ImageMagick. `public/og.png` is a 1200×630 screenshot of a small HTML page using the same fonts, rendered with headless Chrome. Both sources are throwaway; regenerate by re-creating them from the description above if the palette changes.
+- Overworld tiles: [Kenney Tiny Town](https://kenney.nl/assets/tiny-town) (CC0 1.0).
+- Third-party marks in `public/logos/` (Bitmovin, Dedagroup, EuroTech Universities Alliance, University of Trento) and `public/kairos-mark.png` are used for identification only.
 
 ## Deployment
 
-Push to `main`: GitHub Actions builds and deploys to GitHub Pages automatically.
+Push to `main`. GitHub Actions builds and deploys to GitHub Pages.

@@ -18,7 +18,7 @@ export type EmblemKey =
   | 'kairos'
   | 'eurotech';
 
-/** A single tile reference inside public/world/kenney_town.png (col, row). */
+/** A single tile reference inside public/world/kenney_town_<season>.png (col, row). */
 export type KTile = readonly [number, number];
 
 export interface BuildingDef {
