@@ -4,8 +4,7 @@ export const MAP_H = 30;
 
 export type LandmarkId =
   | 'square'
-  | 'hypergraph'
-  | 'spmv'
+  | 'hpc'
   | 'quorum'
   | 'broadcast'
   | 'watermark'
@@ -83,16 +82,16 @@ export const ZONES: ZoneDef[] = [
   {
     id: 'west-quarter',
     name: 'West Quarter',
-    subtitle: 'Hypergraph Forge & Broadcast Booth',
+    subtitle: 'Broadcast Booth & Pitch',
     x0: 2,
-    y0: 8,
+    y0: 9,
     x1: 15,
-    y1: 27,
+    y1: 25,
   },
   {
     id: 'east-ridge',
     name: 'East Ridge',
-    subtitle: 'GPU Compute Hall & Quorum Keep',
+    subtitle: 'HPC & GPU Lab · Quorum Keep',
     x0: 28,
     y0: 8,
     x1: 41,
@@ -101,7 +100,7 @@ export const ZONES: ZoneDef[] = [
   {
     id: 'south-plaza',
     name: 'South Courtyard',
-    subtitle: 'Hackathons & Town Archive',
+    subtitle: 'Hackathons & Archive',
     x0: 13,
     y0: 20,
     x1: 31,
@@ -169,9 +168,10 @@ export const BUILDINGS: BuildingDef[] = [
     glows: [[1.5, 2.3]],
   },
   {
-    id: 'hypergraph',
-    tx: 6,
+    id: 'hpc',
+    tx: 33,
     ty: 9,
+    // Unified 4x4 Stone + Terracotta/Slate HPC & GPU Lab (dist-patoh, cuda-SpMV, parallel-mst)
     tiles: [
       [
         [4, 4],
@@ -184,48 +184,6 @@ export const BUILDINGS: BuildingDef[] = [
         [5, 5],
         [7, 5],
         [6, 5],
-      ],
-      [
-        [4, 6],
-        [4, 7],
-        [5, 6],
-        [4, 7],
-      ],
-      [
-        [4, 6],
-        [5, 6],
-        [5, 7],
-        [7, 6],
-      ],
-    ],
-    solid: [0, 1, 4, 3],
-    doorX: 8,
-    doorY: 13,
-    label: 'Hypergraph Forge',
-    tag: 'dist-patoh',
-    playable: true,
-    emblems: ['unitn'],
-    glows: [
-      [1.5, 2.5],
-      [3.5, 2.5],
-    ],
-  },
-  {
-    id: 'spmv',
-    tx: 33,
-    ty: 9,
-    tiles: [
-      [
-        [0, 4],
-        [1, 4],
-        [3, 4],
-        [2, 4],
-      ],
-      [
-        [0, 5],
-        [3, 5],
-        [1, 5],
-        [2, 5],
       ],
       [
         [4, 6],
@@ -243,9 +201,10 @@ export const BUILDINGS: BuildingDef[] = [
     solid: [0, 1, 4, 3],
     doorX: 35,
     doorY: 13,
-    label: 'GPU Compute Hall',
-    tag: 'cuda-SpMV',
+    label: 'HPC & GPU Lab',
+    tag: 'dist-patoh · SpMV · MST',
     playable: true,
+    emblems: ['unitn'],
     glows: [
       [1.5, 2.5],
       [2.5, 2.5],
@@ -254,7 +213,8 @@ export const BUILDINGS: BuildingDef[] = [
   {
     id: 'broadcast',
     tx: 6,
-    ty: 18,
+    ty: 13,
+    // Broadcast Booth cleanly centered in West Quarter above the kickable football pitch
     tiles: [
       [
         [0, 4],
@@ -277,7 +237,7 @@ export const BUILDINGS: BuildingDef[] = [
     ],
     solid: [0, 1, 4, 2],
     doorX: 7,
-    doorY: 21,
+    doorY: 16,
     label: 'Broadcast Booth',
     tag: 'Bitmovin · KAIROS · DASH',
     playable: true,
@@ -404,16 +364,16 @@ export const GUIDE_NPC = {
 export const PLAYER_SPAWN = { tx: 22, ty: 16 };
 
 export const KENNEY_PROPS: TileStamp[] = [
-  // Town Square signpost & buckets
+  // Town Square signpost & water bucket
   { tx: 23, ty: 13, tile: [11, 6], solid: true, landmark: 'square' },
   { tx: 20, ty: 14, tile: [11, 10], solid: true },
-  // Forge handcart & timber logs
-  { tx: 10, ty: 12, tile: [9, 4], solid: true, landmark: 'hypergraph' },
-  { tx: 5, ty: 12, tile: [10, 8], solid: true },
-  // Hackathons archery targets & clay pots
+  // West woodland clearing props (handcart & timber logs north of Broadcast Booth)
+  { tx: 7, ty: 10, tile: [9, 4], solid: true },
+  { tx: 5, ty: 11, tile: [10, 8], solid: true },
+  // Hackathons archery target & clay pot
   { tx: 18, ty: 23, tile: [11, 7], solid: true, landmark: 'watermark' },
   { tx: 14, ty: 24, tile: [11, 8], solid: true },
-  // Compute Hall fence yard
+  // HPC & GPU Lab fence yard
   { tx: 37, ty: 12, tile: [8, 6], solid: true },
   { tx: 38, ty: 12, tile: [10, 6], solid: true },
   // Town Archive signpost & pot
@@ -435,8 +395,10 @@ export const KENNEY_PROPS: TileStamp[] = [
   { tx: 22, ty: 5, tile: [5, 1], solid: false },
   { tx: 16, ty: 5, tile: [5, 2], solid: false },
   { tx: 25, ty: 5, tile: [5, 0], solid: true },
-  { tx: 12, ty: 24, tile: [5, 0], solid: true },
+  { tx: 12, ty: 23, tile: [5, 0], solid: true },
   { tx: 31, ty: 24, tile: [5, 2], solid: false },
+  { tx: 6, ty: 22, tile: [5, 1], solid: false },
+  { tx: 9, ty: 22, tile: [5, 2], solid: false },
 ];
 
 export const SINGLE_TREES: Array<{
@@ -446,13 +408,15 @@ export const SINGLE_TREES: Array<{
 }> = [
   { tx: 5, ty: 4, autumn: true },
   { tx: 8, ty: 5 },
+  { tx: 6, ty: 8, autumn: true },
+  { tx: 10, ty: 9 },
   { tx: 36, ty: 5, autumn: true },
   { tx: 13, ty: 11 },
   { tx: 29, ty: 11, autumn: true },
   { tx: 12, ty: 18, autumn: true },
   { tx: 30, ty: 19 },
   { tx: 21, ty: 23 },
-  { tx: 4, ty: 23, autumn: true },
+  { tx: 5, ty: 23, autumn: true },
   { tx: 38, ty: 23 },
   { tx: 15, ty: 18 },
   { tx: 27, ty: 18, autumn: true },
@@ -468,16 +432,16 @@ export const CUSTOM_PROPS: CustomProp[] = [
   { tx: 17, ty: 2, col: 7, solid: true, lamp: true },
   { tx: 23, ty: 2, col: 7, solid: true, lamp: true },
   // District wayfinder lamps
-  { tx: 11, ty: 14, col: 7, solid: true, lamp: true },
+  { tx: 12, ty: 14, col: 7, solid: true, lamp: true },
   { tx: 31, ty: 14, col: 7, solid: true, lamp: true },
   { tx: 21, ty: 21, col: 7, solid: true, lamp: true },
   // Race kilometer markers along the City Running Loop
   { tx: 12, ty: 2, col: 8, solid: false, landmark: 'trail' },
   { tx: 14, ty: 5, col: 8, solid: false, landmark: 'trail' },
   { tx: 27, ty: 5, col: 8, solid: false, landmark: 'trail' },
-  // Mini football pitch goals
-  { tx: 5, ty: 23, col: 9, solid: false },
-  { tx: 9, ty: 23, col: 10, solid: false },
+  // Mini football pitch goals (below Broadcast Booth at y=18)
+  { tx: 5, ty: 18, col: 9, solid: false },
+  { tx: 9, ty: 18, col: 10, solid: false },
 ];
 
 export interface WorldMapData {
@@ -583,14 +547,10 @@ export function createWorldMap(): WorldMapData {
     setGround(21, y, [7, 3]);
     setGround(22, y, [7, 3]);
   }
-  // West avenue to Hypergraph Forge & Broadcast Booth
-  for (let x = 8; x <= 17; x++) setGround(x, 15, [7, 3]);
-  setGround(8, 14, [7, 3]);
-  setGround(8, 13, [7, 3]);
-  for (let y = 15; y <= 21; y++) setGround(10, y, [7, 3]);
-  for (let x = 7; x <= 10; x++) setGround(x, 21, [7, 3]);
+  // West avenue directly to Broadcast Booth & football pitch
+  for (let x = 7; x <= 17; x++) setGround(x, 16, [7, 3]);
 
-  // East avenue to GPU Compute Hall & Quorum Keep
+  // East avenue to HPC & GPU Lab & Quorum Keep
   for (let x = 26; x <= 35; x++) setGround(x, 15, [7, 3]);
   setGround(35, 14, [7, 3]);
   setGround(35, 13, [7, 3]);
@@ -604,7 +564,7 @@ export function createWorldMap(): WorldMapData {
   }
   for (let x = 16; x <= 27; x++) setGround(x, 25, [7, 3]);
 
-  // 4) Lush multi-tile Kenney forest perimeter (fills edges cleanly on wide displays)
+  // 4) Lush multi-tile Kenney forest perimeter
   for (let y = 1; y < MAP_H - 1; y++) {
     const autW = y < 7 || y > 21;
     const baseW = autW ? 9 : 6;
@@ -646,11 +606,10 @@ export function createWorldMap(): WorldMapData {
 
   setSolid(WELL.tx, WELL.ty + 1, 1);
   setSolid(GUIDE_NPC.tx, GUIDE_NPC.ty, 1);
-  // Dedicated yard stands (Broadcast TV, Hackathons pennant + mmWave sensor, Archive MST board, Run windsock)
-  setSolid(10, 20, 1);
+  // Dedicated yard stands (Broadcast TV, Hackathons pennant + mmWave sensor, Run windsock)
+  setSolid(10, 15, 1);
   setSolid(14, 22, 1);
   setSolid(18, 22, 1);
-  setSolid(29, 23, 1);
   setSolid(35, 4, 1);
   for (const t of SINGLE_TREES) setSolid(t.tx, t.ty + 1, 1);
   for (const p of KENNEY_PROPS) if (p.solid) setSolid(p.tx, p.ty, 1);
@@ -671,8 +630,8 @@ export function isOnRunningTrack(
   tx: number,
   ty: number,
 ): boolean {
-  const ix = Math.round(tx);
-  const iy = Math.round(ty);
+  const ix = Math.floor(tx + 0.5);
+  const iy = Math.floor(ty + 0.72);
   if (ix < 0 || ix >= MAP_W || iy < 0 || iy >= MAP_H) return false;
   return map.track[iy * MAP_W + ix] === 1;
 }

@@ -113,8 +113,9 @@ export const Hero = ({
               Explore the village
             </div>
             <p className="mt-2 text-[14px] leading-relaxed text-ink-2">
-              Interactive demos for SpMV, hypergraph partitioning, Akka quorums,
-              and adaptive streaming, alongside work, hackathons, and running.
+              Interactive demos for hypergraph partitioning, SpMV, parallel MST,
+              Akka quorums, and adaptive streaming, alongside work, hackathons,
+              and running.
             </p>
             <div className="mt-4 inline-flex items-center gap-2 border-2 border-ink bg-accent px-4 py-2 font-mono text-[12px] text-paper transition-colors group-hover:bg-ink">
               <span>Open map</span>

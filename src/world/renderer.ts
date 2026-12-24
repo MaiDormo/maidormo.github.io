@@ -18,6 +18,39 @@ import {
 
 export type Facing = 'down' | 'up' | 'left' | 'right';
 export type LightingMode = 'auto' | 'day' | 'dusk';
+export type Season = 'winter' | 'spring' | 'summer' | 'autumn';
+
+export interface BallState {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  kickCooldown: number;
+  goalFlash: number;
+  goalX: number;
+  goalY: number;
+  goals: number;
+  resetPending: boolean;
+}
+
+export const PITCH_BOUNDS = {
+  minX: 5 + 11.5 / TILE,
+  maxX: 9 + 3.5 / TILE,
+  minY: 17 + 2.5 / TILE,
+  maxY: 20 - 2.5 / TILE,
+  goalMinY: 17.95,
+  goalMaxY: 19.05,
+  centerX: 5 + 39.5 / TILE - 0.5,
+  centerY: 18.5 - 0.5,
+} as const;
+
+export function getLocalSeason(date: Date = new Date()): Season {
+  const m = date.getMonth();
+  if (m === 11 || m <= 1) return 'winter';
+  if (m <= 4) return 'spring';
+  if (m <= 7) return 'summer';
+  return 'autumn';
+}
 
 /**
  * Compute continuous dusk factor (0 = full day, 1 = full night/dusk) from
@@ -63,6 +96,7 @@ export interface PlayerState {
 
 export interface WorldAssets {
   kenney: HTMLImageElement;
+  kenneyWinter: HTMLImageElement;
   chars: HTMLImageElement;
 }
 
@@ -96,8 +130,13 @@ const loadImg = (src: string) =>
 export function loadWorldAssets(): Promise<WorldAssets> {
   return Promise.all([
     loadImg('/world/kenney_town.png'),
+    loadImg('/world/kenney_town_winter.png'),
     loadImg('/world/characters.png'),
-  ]).then(([kenney, chars]) => ({ kenney, chars }));
+  ]).then(([kenney, kenneyWinter, chars]) => ({
+    kenney,
+    kenneyWinter,
+    chars,
+  }));
 }
 
 export function computeCamera(
@@ -206,12 +245,14 @@ function drawChar(
   }
 }
 
-/** Cached 1x terrain canvas eliminates sub-pixel tile seam hairlines on fractional DPR screens! */
+/** Cached 1x terrain canvas (per winter/non-winter variant) eliminates sub-pixel tile seam hairlines! */
 let terrainCanvas: HTMLCanvasElement | null = null;
+let terrainWinterFlag: boolean | null = null;
 
 function ensureTerrainBuffer(
   map: WorldMapData,
-  assets: WorldAssets,
+  sheet: HTMLImageElement,
+  isWinter: boolean,
 ): HTMLCanvasElement | null {
   if (typeof document === 'undefined') return null;
   const worldW = MAP_W * TILE;
@@ -219,13 +260,15 @@ function ensureTerrainBuffer(
   if (
     terrainCanvas &&
     terrainCanvas.width === worldW &&
-    terrainCanvas.height === worldH
+    terrainCanvas.height === worldH &&
+    terrainWinterFlag === isWinter
   ) {
     return terrainCanvas;
   }
   terrainCanvas = document.createElement('canvas');
   terrainCanvas.width = worldW;
   terrainCanvas.height = worldH;
+  terrainWinterFlag = isWinter;
   const tctx = terrainCanvas.getContext('2d');
   if (!tctx) return null;
   tctx.imageSmoothingEnabled = false;
@@ -234,7 +277,7 @@ function ensureTerrainBuffer(
   for (let y = 0; y < MAP_H; y++) {
     for (let x = 0; x < MAP_W; x++) {
       const [col, row] = map.ground[y * MAP_W + x];
-      drawKTile(tctx, assets.kenney, col, row, x * TILE, y * TILE);
+      drawKTile(tctx, sheet, col, row, x * TILE, y * TILE);
     }
   }
 
@@ -271,10 +314,16 @@ function ensureTerrainBuffer(
     }
   }
 
-  // Mini football pitch below Broadcast Booth (clean mown stripes + crisp chalk)
-  for (let y = 22; y <= 24; y++) {
+  // Mini football pitch below Broadcast Booth (frosty winter turf in winter, lush mown grass otherwise)
+  for (let y = 17; y <= 19; y++) {
     for (let x = 5; x <= 9; x++) {
-      tctx.fillStyle = x % 2 === 0 ? '#8ba870' : '#96b479';
+      tctx.fillStyle = isWinter
+        ? x % 2 === 0
+          ? '#a8bab3'
+          : '#b4c5be'
+        : x % 2 === 0
+          ? '#8ba870'
+          : '#96b479';
       tctx.fillRect(x * TILE, y * TILE, TILE, TILE);
     }
   }
@@ -282,13 +331,13 @@ function ensureTerrainBuffer(
   tctx.strokeStyle = 'rgba(248, 244, 234, 0.88)';
   tctx.lineWidth = 1;
   // Touchlines aligned flush with left goal post (x=5*16+11) and right goal post (x=9*16+3)
-  tctx.strokeRect(5 * TILE + 11.5, 22 * TILE + 2.5, 56, 3 * TILE - 5);
+  tctx.strokeRect(5 * TILE + 11.5, 17 * TILE + 2.5, 56, 3 * TILE - 5);
   tctx.beginPath();
-  tctx.moveTo(5 * TILE + 39.5, 22 * TILE + 2.5);
-  tctx.lineTo(5 * TILE + 39.5, 25 * TILE - 2.5);
+  tctx.moveTo(5 * TILE + 39.5, 17 * TILE + 2.5);
+  tctx.lineTo(5 * TILE + 39.5, 20 * TILE - 2.5);
   tctx.stroke();
   tctx.beginPath();
-  tctx.arc(5 * TILE + 39.5, 23.5 * TILE, 6, 0, Math.PI * 2);
+  tctx.arc(5 * TILE + 39.5, 18.5 * TILE, 6, 0, Math.PI * 2);
   tctx.stroke();
   tctx.restore();
 
@@ -297,7 +346,7 @@ function ensureTerrainBuffer(
     for (let x = 0; x < MAP_W; x++) {
       const tile = map.canopy[y * MAP_W + x];
       if (tile) {
-        drawKTile(tctx, assets.kenney, tile[0], tile[1], x * TILE, y * TILE);
+        drawKTile(tctx, sheet, tile[0], tile[1], x * TILE, y * TILE);
       }
     }
   }
@@ -371,19 +420,23 @@ export function renderWorld(
   map: WorldMapData,
   assets: WorldAssets,
   player: PlayerState,
+  ball: BallState,
   camera: Camera,
   time: number,
   duskFactor: number,
+  season: Season,
   activeTarget: InteractionTarget | null,
   hoveredLandmark: LandmarkId | null,
   clickTarget: Point | null,
 ) {
   const dusk = Math.max(0, Math.min(1, duskFactor));
   const day = 1 - dusk;
+  const isWinter = season === 'winter';
+  const tileSheet = isWinter ? assets.kenneyWinter : assets.kenney;
   ctx.imageSmoothingEnabled = false;
 
-  // Outside backdrop matches forest edge / twilight mood when zoomed way out
-  ctx.fillStyle = lerpHex('#6a8559', '#1f2235', dusk);
+  // Outside backdrop matches forest edge / snowy woods / twilight mood
+  ctx.fillStyle = lerpHex(isWinter ? '#5d7375' : '#6a8559', '#1f2235', dusk);
   ctx.fillRect(0, 0, width, height);
 
   ctx.save();
@@ -394,7 +447,7 @@ export function renderWorld(
   const worldH = MAP_H * TILE;
 
   // 1) Blit cached seamless 1x terrain + forest canopy in a single draw (zero tile seams!)
-  const terrain = ensureTerrainBuffer(map, assets);
+  const terrain = ensureTerrainBuffer(map, tileSheet, isWinter);
   if (terrain) {
     ctx.drawImage(terrain, 0, 0);
   }
@@ -462,7 +515,7 @@ export function renderWorld(
             if (tile) {
               drawKTile(
                 c,
-                assets.kenney,
+                tileSheet,
                 tile[0],
                 tile[1],
                 (b.tx + cIdx) * TILE,
@@ -475,25 +528,25 @@ export function renderWorld(
         const bx = b.tx * TILE;
         const by = b.ty * TILE;
 
-        if (b.id === 'hypergraph') {
-          // Chimney smoke + warm forge embers
+        if (b.id === 'hpc') {
+          // Chimney smoke + glowing 4-GPU hypergraph plaque (left wall) + sweeping sparse-matrix board (right wall) + cluster LEDs
           const baseX = (b.tx + 1.5) * TILE;
           const baseY = by + 1;
           for (let k = 0; k < 3; k++) {
-            const p = (time * 0.42 + k * 0.33) % 1;
+            const p = (time * 0.45 + k * 0.33) % 1;
             const sx = baseX + Math.sin(time * 1.3 + k * 2) * 2 + p * 4;
             const sy = baseY - p * 14;
             const sz = 2 + Math.floor(p * 2.5);
-            c.fillStyle = `rgba(248, 244, 234, ${(1 - p) * (0.78 - dusk * 0.28)})`;
+            c.fillStyle = `rgba(248, 244, 234, ${(1 - p) * (0.76 - dusk * 0.26)})`;
             c.fillRect(Math.round(sx), Math.round(sy), sz, sz);
           }
-          // Tiny glowing 4-GPU hypergraph cut emblem mounted on gable wall
-          const gx = bx + 4;
-          const gy = by + 35;
+          // Left stone wall: 4-GPU hypergraph cut emblem
+          const gx = bx + 3;
+          const gy = by + 49;
           c.fillStyle = '#33212d';
-          c.fillRect(gx, gy, 11, 9);
+          c.fillRect(gx, gy, 11, 10);
           c.fillStyle = '#f6f3ec';
-          c.fillRect(gx + 1, gy + 1, 9, 7);
+          c.fillRect(gx + 1, gy + 1, 9, 8);
           const cutOn = Math.floor(time * 2) % 2 === 0;
           c.fillStyle = cutOn ? '#c2470b' : '#99a684';
           c.fillRect(gx + 3, gy + 4, 5, 1);
@@ -502,24 +555,10 @@ export function renderWorld(
           c.fillStyle = '#c2470b';
           c.fillRect(gx + 7, gy + 2, 2, 2);
           c.fillStyle = '#52684d';
-          c.fillRect(gx + 2, gy + 5, 2, 2);
+          c.fillRect(gx + 2, gy + 6, 2, 2);
           c.fillStyle = '#5e7480';
-          c.fillRect(gx + 7, gy + 5, 2, 2);
-        }
-
-        if (b.id === 'spmv') {
-          // Chimney heat vent puffs
-          const baseX = (b.tx + 2.5) * TILE;
-          const baseY = by + 1;
-          for (let k = 0; k < 3; k++) {
-            const p = (time * 0.48 + k * 0.33) % 1;
-            const sx = baseX + Math.sin(time * 1.3 + k * 2) * 2 + p * 4;
-            const sy = baseY - p * 13;
-            const sz = 2 + Math.floor(p * 2);
-            c.fillStyle = `rgba(248, 244, 234, ${(1 - p) * (0.72 - dusk * 0.24)})`;
-            c.fillRect(Math.round(sx), Math.round(sy), sz, sz);
-          }
-          // Animated 5x5 sparse matrix panel neatly inside bottom-right stone wall
+          c.fillRect(gx + 7, gy + 6, 2, 2);
+          // Right stone wall: animated sparse-matrix panel with sweeping orange warp scanline
           const mx = bx + 50;
           const my = by + 49;
           c.fillStyle = '#33212d';
@@ -651,29 +690,6 @@ export function renderWorld(
           c.restore();
         }
 
-        if (b.id === 'archive') {
-          // Animated Borůvka MST board on its own yard stand at tile (29,23) — clear of roof & signpost!
-          const sx = bx + 66;
-          const sy = by + 18;
-          c.fillStyle = 'rgba(51, 33, 45, 0.25)';
-          c.fillRect(sx + 2, sy + 12, 8, 2);
-          c.fillStyle = '#33212d';
-          c.fillRect(sx + 5, sy + 9, 2, 4);
-          c.fillRect(sx, sy, 12, 10);
-          c.fillStyle = '#f6f3ec';
-          c.fillRect(sx + 1, sy + 1, 10, 8);
-          const phase = Math.floor(time * 1.5) % 4;
-          c.fillStyle = '#c2470b';
-          if (phase >= 1) c.fillRect(sx + 3, sy + 2, 6, 1);
-          if (phase >= 2) c.fillRect(sx + 3, sy + 2, 1, 5);
-          if (phase >= 3) c.fillRect(sx + 3, sy + 6, 6, 1);
-          c.fillStyle = '#33212d';
-          c.fillRect(sx + 2, sy + 2, 2, 2);
-          c.fillRect(sx + 8, sy + 2, 2, 2);
-          c.fillRect(sx + 2, sy + 6, 2, 2);
-          c.fillRect(sx + 8, sy + 6, 2, 2);
-        }
-
         if (b.id === 'trail') {
           // Fluttering orange/white race windsock on clear yard pole right beside Runners' Kiosk!
           const fx = bx + 52;
@@ -698,8 +714,8 @@ export function renderWorld(
   items.push({
     sortY: WELL.ty + 1.85,
     draw: (c) => {
-      drawKTile(c, assets.kenney, 8, 7, WELL.tx * TILE, WELL.ty * TILE);
-      drawKTile(c, assets.kenney, 8, 8, WELL.tx * TILE, (WELL.ty + 1) * TILE);
+      drawKTile(c, tileSheet, 8, 7, WELL.tx * TILE, WELL.ty * TILE);
+      drawKTile(c, tileSheet, 8, 8, WELL.tx * TILE, (WELL.ty + 1) * TILE);
     },
   });
 
@@ -709,8 +725,8 @@ export function renderWorld(
     items.push({
       sortY: t.ty + 1.85,
       draw: (c) => {
-        drawKTile(c, assets.kenney, col, 0, t.tx * TILE, t.ty * TILE);
-        drawKTile(c, assets.kenney, col, 1, t.tx * TILE, (t.ty + 1) * TILE);
+        drawKTile(c, tileSheet, col, 0, t.tx * TILE, t.ty * TILE);
+        drawKTile(c, tileSheet, col, 1, t.tx * TILE, (t.ty + 1) * TILE);
       },
     });
   }
@@ -720,14 +736,7 @@ export function renderWorld(
     items.push({
       sortY: p.solid ? p.ty + 0.8 : p.ty + 0.1,
       draw: (c) => {
-        drawKTile(
-          c,
-          assets.kenney,
-          p.tile[0],
-          p.tile[1],
-          p.tx * TILE,
-          p.ty * TILE,
-        );
+        drawKTile(c, tileSheet, p.tile[0], p.tile[1], p.tx * TILE, p.ty * TILE);
       },
     });
   }
@@ -742,13 +751,11 @@ export function renderWorld(
     });
   }
 
-  // Rolling football on the KAIROS mini-pitch
-  const ballX = 7.0 + Math.sin(time * 1.4) * 1.4;
-  const ballY = 23.0 + Math.cos(time * 2.1) * 0.45;
+  // Kickable football on the KAIROS mini-pitch
   items.push({
-    sortY: ballY + 0.3,
+    sortY: ball.y + 0.35,
     draw: (c) => {
-      drawChar(c, assets.chars, 5, 1, ballX * TILE, ballY * TILE);
+      drawChar(c, assets.chars, 5, 1, ball.x * TILE, ball.y * TILE);
     },
   });
 
@@ -817,27 +824,51 @@ export function renderWorld(
   items.sort((a, b) => a.sortY - b.sortY);
   for (const it of items) it.draw(ctx);
 
-  // 4) True Atmospheric Lighting Pass (smoothly synced to local computer time!)
+  // Subtle pixel confetti + GOAL badge when you knock the football into either goal
+  if (ball.goalFlash > 0) {
+    const p = 1 - ball.goalFlash / 1.6;
+    const gx = ball.goalX * TILE;
+    const gy = ball.goalY * TILE;
+    const colors = ['#c2470b', '#e8b85c', '#f8f4ea', '#8ea6b5'];
+    for (let i = 0; i < 12; i++) {
+      const ang = (i / 12) * Math.PI * 2 + 0.2;
+      const dist = 3 + p * 18;
+      const px = gx + Math.cos(ang) * dist;
+      const py = gy + Math.sin(ang) * dist - p * 4;
+      ctx.fillStyle = colors[i % colors.length];
+      ctx.globalAlpha = Math.max(0, 1 - p);
+      ctx.fillRect(Math.round(px), Math.round(py), 2, 2);
+    }
+    ctx.globalAlpha = Math.min(1, ball.goalFlash * 1.6);
+    const labelX = Math.round((PITCH_BOUNDS.centerX + 0.5) * TILE);
+    const labelY = Math.round(17 * TILE - 3 - p * 6);
+    const txt = `GOAL · ${ball.goals}`;
+    ctx.font = '700 6px "JetBrains Mono", ui-monospace, monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const tw = Math.ceil(ctx.measureText(txt).width) + 6;
+    ctx.fillStyle = '#c2470b';
+    ctx.fillRect(labelX - tw / 2, labelY - 5, tw, 10);
+    ctx.strokeStyle = '#33212d';
+    ctx.lineWidth = 0.75;
+    ctx.strokeRect(labelX - tw / 2 + 0.4, labelY - 4.6, tw - 0.8, 9.2);
+    ctx.fillStyle = '#f8f4ea';
+    ctx.fillText(txt, labelX, labelY + 0.3);
+    ctx.globalAlpha = 1;
+  }
+
+  // 4) True Atmospheric Lighting Pass
   if (day > 0.02) {
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     const sun = ctx.createLinearGradient(0, 0, worldW * 0.75, worldH * 0.75);
-    sun.addColorStop(0, `rgba(255, 244, 212, ${(0.14 * day).toFixed(3)})`);
-    sun.addColorStop(0.55, `rgba(255, 240, 200, ${(0.04 * day).toFixed(3)})`);
-    sun.addColorStop(1, 'rgba(255, 240, 200, 0)');
+    const sunRgb = season === 'winter' ? '230, 242, 255' : '255, 244, 212';
+    sun.addColorStop(0, `rgba(${sunRgb}, ${(0.14 * day).toFixed(3)})`);
+    sun.addColorStop(0.55, `rgba(${sunRgb}, ${(0.04 * day).toFixed(3)})`);
+    sun.addColorStop(1, `rgba(${sunRgb}, 0)`);
     ctx.fillStyle = sun;
     ctx.fillRect(0, 0, worldW, worldH);
     ctx.restore();
-
-    for (let i = 0; i < 6; i++) {
-      const lx = (time * (5 + i * 0.9) + i * 97) % worldW;
-      const ly = (i * 47 + Math.sin(time * 0.9 + i) * 12 + time * 2.2) % worldH;
-      ctx.fillStyle =
-        i % 2 === 0
-          ? `rgba(255, 250, 236, ${(0.72 * day).toFixed(2)})`
-          : `rgba(229, 101, 39, ${(0.32 * day).toFixed(2)})`;
-      ctx.fillRect(Math.round(lx), Math.round(ly), 2, 1);
-    }
   }
 
   if (dusk > 0.02) {
@@ -954,5 +985,113 @@ export function renderWorld(
     drawChar(ctx, assets.chars, 6, 1, bx, by);
   }
 
+  ctx.restore();
+
+  // 6) Parallax World-Anchored Seasonal Weather Pass (moves naturally with camera pan!)
+  ctx.save();
+  const wrap = (v: number, max: number) => ((v % max) + max) % max;
+  const DEPTHS = [0.75, 1.0, 1.25] as const;
+
+  if (season === 'winter') {
+    const count = 42;
+    for (let i = 0; i < count; i++) {
+      const depth = DEPTHS[i % 3];
+      const speedY = (20 + (i % 5) * 6) * depth;
+      const sway =
+        Math.sin(time * (0.8 + (i % 3) * 0.25) + i * 2.1) * 22 * depth;
+      const x = Math.round(
+        wrap(
+          i * 97.3 + time * 11 * depth + sway + camera.offsetX * depth,
+          width,
+        ),
+      );
+      const y = Math.round(
+        wrap(i * 63.7 + time * speedY + camera.offsetY * depth, height),
+      );
+      const sz = depth > 1.1 ? 4 : depth > 0.9 ? 3 : 2;
+      ctx.fillStyle = `rgba(51, 33, 45, ${(0.18 * depth).toFixed(2)})`;
+      ctx.fillRect(x + 1, y + 1, sz, sz);
+      ctx.fillStyle =
+        depth > 1.1 ? 'rgba(255, 255, 255, 0.92)' : 'rgba(248, 250, 252, 0.82)';
+      ctx.fillRect(x, y, sz, sz);
+    }
+  } else if (season === 'spring') {
+    const count = 32;
+    for (let i = 0; i < count; i++) {
+      const depth = DEPTHS[i % 3];
+      const speedY = (18 + (i % 4) * 6) * depth;
+      const sway = Math.sin(time * 1.3 + i * 1.7) * 28 * depth;
+      const x = Math.round(
+        wrap(
+          i * 113.1 + time * 22 * depth + sway + camera.offsetX * depth,
+          width,
+        ),
+      );
+      const y = Math.round(
+        wrap(i * 71.3 + time * speedY + camera.offsetY * depth, height),
+      );
+      const flip = Math.sin(time * 3.5 + i) > 0;
+      const pw = flip ? Math.round(4 * depth) : Math.round(3 * depth);
+      const ph = flip ? Math.round(2.5 * depth) : Math.round(3.5 * depth);
+      ctx.fillStyle = 'rgba(51, 33, 45, 0.18)';
+      ctx.fillRect(x + 1, y + 1, pw, ph);
+      ctx.fillStyle = i % 3 === 0 ? '#fff5f2' : '#f4b2be';
+      ctx.fillRect(x, y, pw, ph);
+    }
+  } else if (season === 'autumn') {
+    const count = 36;
+    const leafColors = ['#c2470b', '#e07028', '#e8b85c', '#9e3b14'];
+    for (let i = 0; i < count; i++) {
+      const depth = DEPTHS[i % 3];
+      const speedY = (22 + (i % 4) * 7) * depth;
+      const sway = Math.sin(time * 1.5 + i * 1.9) * 32 * depth;
+      const x = Math.round(
+        wrap(
+          i * 107.7 + time * 26 * depth + sway + camera.offsetX * depth,
+          width,
+        ),
+      );
+      const y = Math.round(
+        wrap(i * 67.1 + time * speedY + camera.offsetY * depth, height),
+      );
+      const flip = Math.sin(time * 4 + i) > 0;
+      const lw = flip ? Math.round(5 * depth) : Math.round(3.5 * depth);
+      const lh = flip ? Math.round(3.5 * depth) : Math.round(4.5 * depth);
+      ctx.fillStyle = 'rgba(51, 33, 45, 0.24)';
+      ctx.fillRect(x + 1, y + 1, lw, lh);
+      ctx.fillStyle = leafColors[i % leafColors.length];
+      ctx.fillRect(x, y, lw, lh);
+    }
+  } else {
+    // Summer: warm world-anchored sunlit motes / bright dusk fireflies
+    const count = 26;
+    for (let i = 0; i < count; i++) {
+      const depth = DEPTHS[i % 3];
+      const x = Math.round(
+        wrap(
+          i * 127.3 +
+            time * (10 + (i % 4) * 3) * depth +
+            camera.offsetX * depth,
+          width,
+        ),
+      );
+      const y = Math.round(
+        wrap(
+          i * 83.1 +
+            Math.sin(time * 1.0 + i * 1.5) * 22 * depth +
+            time * 5 * depth +
+            camera.offsetY * depth,
+          height,
+        ),
+      );
+      const pulse = 0.45 + 0.55 * Math.sin(time * 2.8 + i * 2.1);
+      const sz = depth > 1.1 ? 4 : 3;
+      ctx.fillStyle =
+        dusk > 0.4
+          ? `rgba(255, 232, 130, ${(pulse * 0.92).toFixed(2)})`
+          : `rgba(255, 245, 200, ${(pulse * 0.8).toFixed(2)})`;
+      ctx.fillRect(x, y, sz, sz);
+    }
+  }
   ctx.restore();
 }

@@ -275,6 +275,102 @@ def build_characters() -> Image.Image:
     return im
 
 
+def make_winter_kenney(graded: Image.Image) -> Image.Image:
+    """
+    Create a cohesive Warm-Zine snowy winter variant of kenney_town.png:
+      - Meadow grass & grass borders -> crisp warm snow blanket (#eef2f5 / #dce4eb)
+      - Forest & tree tops -> snow-frosted evergreen pines
+      - House roofs (rows 4..5) & castle battlements (row 8) -> cozy snowdrifts along upper ridges
+      - Keeps Kenney's crisp outlines, warm timber/stone walls, doors, windows, and terracotta track intact!
+    """
+    src = graded.convert("RGBA")
+    out = src.copy()
+    px_in = src.load()
+    px_out = out.load()
+
+    for y in range(src.height):
+        tile_row = y // 16
+        tile_col = 0
+        local_y = y % 16
+        for x in range(src.width):
+            tile_col = x // 16
+            r, g, b, a = px_in[x, y]
+            if a == 0:
+                continue
+
+            rf, gf, bf = r / 255.0, g / 255.0, b / 255.0
+            h, s, v = colorsys.rgb_to_hsv(rf, gf, bf)
+            deg = h * 360.0
+
+            # 1) Ground grass tiles (rows 0..3, cols 0..2 + cobble tile (7,3) + inner track corners (3..6,3))
+            is_grass_area = (
+                (tile_row <= 3 and tile_col <= 2)
+                or (tile_row == 3 and tile_col in (3, 4, 5, 6, 7))
+            )
+            if is_grass_area:
+                # Replace summer yellow daisies on (2,0) with subtle snowdrift specks
+                if tile_row == 0 and tile_col == 2 and (deg < 55 or deg > 300) and s > 0.2:
+                    px_out[x, y] = (212, 222, 232, a) if v < 0.85 else (246, 248, 250, a)
+                    continue
+                if 55 <= deg <= 165 and s > 0.16 and v > 0.35:
+                    if v > 0.72:
+                        px_out[x, y] = (242, 244, 246, a)
+                    elif v > 0.62:
+                        px_out[x, y] = (231, 236, 241, a)
+                    else:
+                        px_out[x, y] = (206, 215, 224, a)
+                    continue
+
+            # 2) Trees, bushes, and dense forest canopies (rows 0..2, cols 3..11)
+            is_foliage = tile_row <= 2 and tile_col >= 3
+            if is_foliage:
+                if tile_col == 5 and tile_row == 2:
+                    continue
+                if (45 <= deg <= 165 or (22 <= deg < 45 and v > 0.55)) and s > 0.22:
+                    # Tall cypress trees (cols 3..4, rows 0..1) only get snow on their upper half (row 0)!
+                    is_tall_bottom = tile_col in (3, 4) and tile_row == 1
+                    is_upper = (not is_tall_bottom) and (
+                        local_y <= 6 or (tile_row == 0 and local_y <= 10)
+                    )
+                    if v > 0.65 and is_upper:
+                        px_out[x, y] = (244, 246, 248, a)
+                    elif v > 0.56 and (not is_tall_bottom) and local_y <= 9:
+                        px_out[x, y] = (218, 227, 234, a)
+                    elif 22 <= deg < 55:
+                        px_out[x, y] = (86, 114, 116, a) if v > 0.45 else (58, 82, 86, a)
+                    else:
+                        px_out[x, y] = (78, 108, 106, a) if v > 0.45 else (54, 78, 80, a)
+                continue
+
+            # 3) House roofs (rows 4..5, cols 0..7): add realistic snowdrift cap along top ridge & dormer peak!
+            if tile_row == 4 and tile_col <= 7:
+                # Top half of upper roof course (skip pure dark outline pixels v < 0.25)
+                if v > 0.26:
+                    # Organic wavy drift line across roof tiles
+                    drift_y = 6 + ((x * 5 + 3) % 3)
+                    if local_y <= drift_y:
+                        px_out[x, y] = (245, 247, 249, a) if local_y <= 3 else (225, 232, 238, a)
+                    elif local_y == drift_y + 1 and (x % 2 == 0):
+                        px_out[x, y] = (212, 221, 229, a)
+                continue
+
+            if tile_row == 5 and tile_col in (3, 7):
+                # Dust the gabled dormer roof peak cleanly with snow
+                if v > 0.28 and local_y <= 8:
+                    px_out[x, y] = (242, 245, 248, a) if local_y <= 5 else (222, 230, 236, a)
+                continue
+
+            # 4) Castle battlements (row 8, cols 0..6): snow resting along top stone rim!
+            if tile_row == 8 and tile_col <= 6 and v > 0.35 and local_y <= 4:
+                px_out[x, y] = (244, 246, 248, a) if local_y <= 2 else (224, 231, 238, a)
+
+            # 5) Wishing well roof (bottom half of tile 8,7): cozy snow cap!
+            if tile_row == 7 and tile_col == 8 and v > 0.26 and 9 <= local_y <= 14:
+                px_out[x, y] = (244, 246, 248, a) if local_y <= 12 else (222, 230, 238, a)
+
+    return out
+
+
 def main():
     if not ZIP_PATH.exists():
         raise FileNotFoundError(f"Missing {ZIP_PATH}")
@@ -284,9 +380,12 @@ def main():
     graded = harmonize_kenney(kenney)
     graded.save(OUT / "kenney_town.png")
 
+    winter = make_winter_kenney(graded)
+    winter.save(OUT / "kenney_town_winter.png")
+
     chars = build_characters()
     chars.save(OUT / "characters.png")
-    print("Built kenney_town.png and characters.png in", OUT)
+    print("Built kenney_town.png, kenney_town_winter.png, and characters.png in", OUT)
 
 
 if __name__ == "__main__":

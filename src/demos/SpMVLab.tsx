@@ -166,7 +166,7 @@ export const SpMVLab = () => {
             </span>
           </div>
           <div
-            className="grid gap-[2px]"
+            className="mx-auto grid max-w-[236px] gap-[2px]"
             style={{ gridTemplateColumns: `repeat(${COLS}, 1fr)` }}
           >
             {rows.map((cols, r) => {

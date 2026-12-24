@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Config } from '../types';
 import { KAIROS_FOOTBALL } from '../data/kairosFootball';
 import { SegmentTimeline } from '../components/ui/SegmentTimeline';
@@ -6,18 +6,26 @@ import { Bullets } from '../components/ui/Bullets';
 import { Tags } from '../components/ui/Tags';
 import { LandmarkId } from './map';
 
-const SpMVLab = lazy(() =>
-  import('../demos/SpMVLab').then((m) => ({ default: m.SpMVLab })),
-);
-const HypergraphLab = lazy(() =>
-  import('../demos/HypergraphLab').then((m) => ({ default: m.HypergraphLab })),
-);
+const loadSpMV = () =>
+  import('../demos/SpMVLab').then((m) => ({ default: m.SpMVLab }));
+const loadHypergraph = () =>
+  import('../demos/HypergraphLab').then((m) => ({ default: m.HypergraphLab }));
+const loadParallelMST = () =>
+  import('../demos/ParallelMSTLab').then((m) => ({
+    default: m.ParallelMSTLab,
+  }));
+
+const SpMVLab = lazy(loadSpMV);
+const HypergraphLab = lazy(loadHypergraph);
+const ParallelMSTLab = lazy(loadParallelMST);
 const QuorumRingLab = lazy(() =>
   import('../demos/QuorumRingLab').then((m) => ({ default: m.QuorumRingLab })),
 );
 const StreamMonitor = lazy(() =>
   import('../demos/StreamMonitor').then((m) => ({ default: m.StreamMonitor })),
 );
+
+type HpcTab = 'hypergraph' | 'spmv' | 'mst';
 
 interface LandmarkDialogProps {
   landmark: LandmarkId | null;
@@ -28,13 +36,9 @@ interface LandmarkDialogProps {
 
 const TITLES: Record<LandmarkId, { eyebrow: string; title: string }> = {
   square: { eyebrow: 'Town Square', title: 'Elia Gatti' },
-  hypergraph: {
-    eyebrow: 'M.S. Thesis',
-    title: 'dist-patoh',
-  },
-  spmv: {
-    eyebrow: 'GPU Kernels',
-    title: 'cuda-SpMV',
+  hpc: {
+    eyebrow: 'HPC & GPU Computing',
+    title: 'HPC & GPU Lab',
   },
   quorum: {
     eyebrow: 'Distributed Systems',
@@ -58,8 +62,12 @@ const TITLES: Record<LandmarkId, { eyebrow: string; title: string }> = {
   },
 };
 
-const LabFallback = () => (
-  <div className="border-2 border-ink bg-paper-2 p-6 font-mono text-xs text-ink-3">
+const LabFallback = ({ tall = false }: { tall?: boolean }) => (
+  <div
+    className={`flex items-center justify-center border-2 border-ink bg-paper-2 p-6 font-mono text-xs text-ink-3 ${
+      tall ? 'min-h-[420px]' : ''
+    }`}
+  >
     Loading…
   </div>
 );
@@ -70,8 +78,16 @@ export const LandmarkDialog = ({
   onClose,
   onSwitchToRead,
 }: LandmarkDialogProps) => {
+  const [hpcTab, setHpcTab] = useState<HpcTab>('hypergraph');
+
   useEffect(() => {
     if (!landmark) return;
+    if (landmark === 'hpc') {
+      // Preload sibling HPC tabs so switching never flashes a fallback or shifts layout
+      void loadHypergraph();
+      void loadSpMV();
+      void loadParallelMST();
+    }
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
@@ -91,22 +107,19 @@ export const LandmarkDialog = ({
   const mpeg = config.projects.find((p) =>
     p.title.toLowerCase().includes('mpeg-dash'),
   );
-  const mst = config.projects.find((p) =>
-    p.title.toLowerCase().includes('spanning tree'),
-  );
   const hackathons = config.hackathons;
 
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-100 flex items-center justify-center bg-ink/45 p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-100 flex items-start justify-center bg-ink/45 p-4 pt-[5vh] backdrop-blur-[2px] sm:pt-[7vh]"
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label={meta.title}
         onClick={(e) => e.stopPropagation()}
-        className="max-h-[88dvh] w-full max-w-3xl overflow-y-auto border-[3px] border-ink bg-paper shadow-[6px_6px_0_#171512]"
+        className="max-h-[86dvh] w-full max-w-3xl overflow-y-auto border-[3px] border-ink bg-paper shadow-[6px_6px_0_#171512]"
       >
         {/* Pixel-framed dialog header */}
         <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b-2 border-ink bg-paper-2 px-5 py-3.5">
@@ -130,16 +143,52 @@ export const LandmarkDialog = ({
 
         {/* Body */}
         <div className="p-5 sm:p-6">
-          {landmark === 'spmv' && (
-            <Suspense fallback={<LabFallback />}>
-              <SpMVLab />
-            </Suspense>
-          )}
+          {landmark === 'hpc' && (
+            <div className="space-y-5">
+              <div
+                role="tablist"
+                aria-label="HPC & GPU projects"
+                className="flex flex-wrap gap-2 border-b-2 border-rule pb-4"
+              >
+                {(
+                  [
+                    ['hypergraph', 'dist-patoh', 'M.S. Thesis'],
+                    ['spmv', 'cuda-SpMV', 'CUDA CSR'],
+                    ['mst', 'parallel-mst', 'MPI + OpenMP'],
+                  ] as const
+                ).map(([key, label, sub]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    role="tab"
+                    aria-selected={hpcTab === key}
+                    onClick={() => setHpcTab(key)}
+                    className={`cursor-pointer border-2 border-ink px-3 py-1.5 text-left font-mono transition-colors ${
+                      hpcTab === key
+                        ? 'bg-ink text-paper'
+                        : 'bg-paper text-ink hover:bg-paper-2'
+                    }`}
+                  >
+                    <div className="text-[12px] font-medium">{label}</div>
+                    <div
+                      className={`text-[10px] ${
+                        hpcTab === key ? 'text-paper/75' : 'text-ink-3'
+                      }`}
+                    >
+                      {sub}
+                    </div>
+                  </button>
+                ))}
+              </div>
 
-          {landmark === 'hypergraph' && (
-            <Suspense fallback={<LabFallback />}>
-              <HypergraphLab />
-            </Suspense>
+              <div className="min-h-[420px]">
+                <Suspense fallback={<LabFallback tall />}>
+                  {hpcTab === 'hypergraph' && <HypergraphLab />}
+                  {hpcTab === 'spmv' && <SpMVLab />}
+                  {hpcTab === 'mst' && <ParallelMSTLab />}
+                </Suspense>
+              </div>
+            </div>
           )}
 
           {landmark === 'quorum' && (
@@ -416,26 +465,6 @@ export const LandmarkDialog = ({
                   </div>
                   {dedagroup.highlights && (
                     <Bullets items={dedagroup.highlights} />
-                  )}
-                </div>
-              )}
-
-              {mst && (
-                <div className="space-y-2 border-t border-rule pt-4">
-                  <div className="font-mono text-[10.5px] uppercase tracking-wider text-ink-3">
-                    Also in the archive
-                  </div>
-                  <h3 className="font-serif text-xl text-ink">{mst.title}</h3>
-                  <Bullets items={mst.highlights} />
-                  {mst.codeUrl && (
-                    <a
-                      href={mst.codeUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-block font-mono text-[12px] underline decoration-rule underline-offset-4 hover:text-accent"
-                    >
-                      parallel-mst source ↗
-                    </a>
                   )}
                 </div>
               )}

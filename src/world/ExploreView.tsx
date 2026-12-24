@@ -20,12 +20,16 @@ import {
 } from './map';
 import { findPath } from './pathfind';
 import {
+  BallState,
   computeCamera,
   getLocalDuskFactor,
+  getLocalSeason,
   LightingMode,
   loadWorldAssets,
+  PITCH_BOUNDS,
   PlayerState,
   renderWorld,
+  Season,
   SmoothCamera,
   WorldAssets,
 } from './renderer';
@@ -41,6 +45,27 @@ const WALK_SPEED = 5.4;
 const JOG_SPEED = 7.4;
 const ACCEL = 42;
 const FRICTION = 36;
+const BEST_LAP_KEY = 'maidormo-best-lap';
+
+interface LapHudState {
+  visible: boolean;
+  running: boolean;
+  liveSec: number;
+  checkpoints: number;
+  laps: number;
+  lastSec: number | null;
+  bestSec: number | null;
+}
+
+function readBestLap(): number | null {
+  try {
+    const raw = window.localStorage.getItem(BEST_LAP_KEY);
+    const val = raw ? Number(raw) : NaN;
+    return Number.isFinite(val) && val > 0 ? val : null;
+  } catch {
+    return null;
+  }
+}
 
 const EMBLEM_SRC: Record<EmblemKey, { src: string; alt: string }> = {
   bitmovin: { src: '/logos/bitmovin.png', alt: 'Bitmovin' },
@@ -73,15 +98,53 @@ export const ExploreView = ({
     x: PLAYER_SPAWN.tx,
     y: PLAYER_SPAWN.ty,
   });
+  const [lapHud, setLapHud] = useState<LapHudState>(() => ({
+    visible: false,
+    running: false,
+    liveSec: 0,
+    checkpoints: 0,
+    laps: 0,
+    lastSec: null,
+    bestSec: readBestLap(),
+  }));
   const [clockLabel, setClockLabel] = useState(() =>
     new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
   );
+  const [season, setSeason] = useState<Season>(() => getLocalSeason());
+  const seasonRef = useRef<Season>(season);
   const lightingRef = useRef<LightingMode>('auto');
+
+  useEffect(() => {
+    seasonRef.current = season;
+  }, [season]);
   const zoomOffsetRef = useRef(0);
   const duskRef = useRef<number>(getLocalDuskFactor());
   const zoneIdRef = useRef<string | null>('town-square');
   const zoneTimerRef = useRef<number | null>(null);
   const minimapTickRef = useRef(0);
+  const ballRef = useRef<BallState>({
+    x: PITCH_BOUNDS.centerX,
+    y: PITCH_BOUNDS.centerY,
+    vx: 0,
+    vy: 0,
+    kickCooldown: 0,
+    goalFlash: 0,
+    goalX: PITCH_BOUNDS.centerX + 0.5,
+    goalY: PITCH_BOUNDS.centerY + 0.5,
+    goals: 0,
+    resetPending: false,
+  });
+  const lapRef = useRef({
+    running: false,
+    startTime: 0,
+    offTrackSec: 0,
+    onGate: false,
+    visited: new Set<'W' | 'S' | 'E'>(),
+    laps: 0,
+    lastSec: null as number | null,
+    bestSec: readBestLap(),
+    bannerTimer: 0,
+  });
 
   useEffect(() => {
     lightingRef.current = lighting;
@@ -398,6 +461,132 @@ export const ExploreView = ({
         p.walkDist += movedDist;
       }
 
+      // --- Kickable football physics on the Broadcast mini-pitch ---
+      const b = ballRef.current;
+      if (b.kickCooldown > 0) b.kickCooldown = Math.max(0, b.kickCooldown - dt);
+      if (b.goalFlash > 0) {
+        b.goalFlash = Math.max(0, b.goalFlash - dt);
+        if (b.resetPending && b.goalFlash < 0.7) {
+          b.x = PITCH_BOUNDS.centerX;
+          b.y = PITCH_BOUNDS.centerY;
+          b.vx = 0;
+          b.vy = 0;
+          b.resetPending = false;
+        }
+      }
+
+      const pcx = p.x + 0.5;
+      const pcy = p.y + 0.65;
+      const bcx = b.x + 0.5;
+      const bcy = b.y + 0.5;
+      const distBall = Math.hypot(bcx - pcx, bcy - pcy);
+      if (distBall < 0.62 && b.kickCooldown === 0 && !b.resetPending) {
+        const nx = distBall > 0.01 ? (bcx - pcx) / distBall : 1;
+        const ny = distBall > 0.01 ? (bcy - pcy) / distBall : 0;
+        const power = Math.max(6.8, Math.hypot(p.vx, p.vy) * 1.45);
+        b.vx = nx * power;
+        b.vy = ny * power;
+        b.kickCooldown = 0.14;
+      }
+
+      if (!b.resetPending && (Math.abs(b.vx) > 0.02 || Math.abs(b.vy) > 0.02)) {
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        const drag = Math.exp(-3.1 * dt);
+        b.vx *= drag;
+        b.vy *= drag;
+
+        const cx = b.x + 0.5;
+        const cy = b.y + 0.5;
+        const inMouth =
+          cy >= PITCH_BOUNDS.goalMinY && cy <= PITCH_BOUNDS.goalMaxY;
+
+        if (cy < PITCH_BOUNDS.minY) {
+          b.y = PITCH_BOUNDS.minY - 0.5;
+          b.vy = Math.abs(b.vy) * 0.72;
+        } else if (cy > PITCH_BOUNDS.maxY) {
+          b.y = PITCH_BOUNDS.maxY - 0.5;
+          b.vy = -Math.abs(b.vy) * 0.72;
+        }
+
+        if (cx < PITCH_BOUNDS.minX) {
+          if (inMouth) {
+            b.goals += 1;
+            b.goalFlash = 1.6;
+            b.goalX = PITCH_BOUNDS.minX;
+            b.goalY = cy;
+            b.vx = 0;
+            b.vy = 0;
+            b.resetPending = true;
+          } else {
+            b.x = PITCH_BOUNDS.minX - 0.5;
+            b.vx = Math.abs(b.vx) * 0.72;
+          }
+        } else if (cx > PITCH_BOUNDS.maxX) {
+          if (inMouth) {
+            b.goals += 1;
+            b.goalFlash = 1.6;
+            b.goalX = PITCH_BOUNDS.maxX;
+            b.goalY = cy;
+            b.vx = 0;
+            b.vy = 0;
+            b.resetPending = true;
+          } else {
+            b.x = PITCH_BOUNDS.maxX - 0.5;
+            b.vx = -Math.abs(b.vx) * 0.72;
+          }
+        }
+      }
+
+      // --- City Run Loop lap timer (works CW or CCW via 3 track checkpoints) ---
+      const lap = lapRef.current;
+      if (lap.bannerTimer > 0)
+        lap.bannerTimer = Math.max(0, lap.bannerTimer - dt);
+      const feetX = p.x + 0.5;
+      const feetY = p.y + 0.72;
+      // Covers full width of checkered finish line across both north lanes (y=3..5)
+      const inGate =
+        p.jogging &&
+        feetX >= 19.5 &&
+        feetX <= 21.5 &&
+        feetY >= 2.8 &&
+        feetY <= 5.1;
+
+      if (p.jogging) {
+        lap.offTrackSec = 0;
+        if (lap.running) {
+          if (feetX <= 13.8) lap.visited.add('W');
+          if (feetY >= 5.8 && feetX >= 16 && feetX <= 25) lap.visited.add('S');
+          if (feetX >= 28.0) lap.visited.add('E');
+        }
+        if (inGate && !lap.onGate) {
+          if (lap.running && lap.visited.size === 3) {
+            const split = Math.round((elapsed - lap.startTime) * 10) / 10;
+            lap.laps += 1;
+            lap.lastSec = split;
+            if (lap.bestSec === null || split < lap.bestSec) {
+              lap.bestSec = split;
+              try {
+                window.localStorage.setItem(BEST_LAP_KEY, String(split));
+              } catch {
+                // ignore storage errors
+              }
+            }
+            lap.bannerTimer = 4.0;
+          }
+          lap.running = true;
+          lap.startTime = elapsed;
+          lap.visited.clear();
+        }
+      } else if (lap.running) {
+        lap.offTrackSec += dt;
+        if (lap.offTrackSec > 4.0) {
+          lap.running = false;
+          lap.visited.clear();
+        }
+      }
+      lap.onGate = inGate;
+
       const target = getInteractionTarget(p.x, p.y);
       if (target?.id !== nearbyRef.current?.id) {
         nearbyRef.current = target;
@@ -417,11 +606,34 @@ export const ExploreView = ({
         }, 2300);
       }
 
-      // Refresh tiny minimap player dot gently (~8 Hz) without extra React churn
+      // Refresh minimap dot & live lap stopwatch (~8 Hz)
       minimapTickRef.current += dt;
       if (minimapTickRef.current >= 0.12) {
         minimapTickRef.current = 0;
         setPlayerDot({ x: p.x, y: p.y });
+        const showHud = p.jogging || lap.running || lap.bannerTimer > 0;
+        setLapHud((prev) => {
+          const liveSec = lap.running
+            ? Math.round((elapsed - lap.startTime) * 10) / 10
+            : 0;
+          if (
+            !showHud &&
+            !prev.visible &&
+            prev.laps === lap.laps &&
+            prev.lastSec === lap.lastSec
+          ) {
+            return prev;
+          }
+          return {
+            visible: showHud,
+            running: lap.running,
+            liveSec,
+            checkpoints: lap.visited.size,
+            laps: lap.laps,
+            lastSec: lap.lastSec,
+            bestSec: lap.bestSec,
+          };
+        });
       }
 
       const targetDusk =
@@ -455,9 +667,11 @@ export const ExploreView = ({
         map,
         assets,
         p,
+        b,
         cam,
         elapsed,
         duskRef.current,
+        seasonRef.current,
         target,
         hoveredRef.current,
         clickDest,
@@ -544,16 +758,52 @@ export const ExploreView = ({
         </span>
       </div>
 
-      {/* Quiet Zelda-style district discovery banner */}
-      {zoneBanner && !openLandmark && (
-        <div className="pointer-events-none fixed top-14 left-1/2 z-20 -translate-x-1/2 border-2 border-ink bg-paper/95 px-4 py-1.5 text-center shadow-[4px_4px_0_#171512] transition-opacity">
-          <div className="font-serif text-lg leading-none text-ink">
-            {zoneBanner.name}
-          </div>
-          <div className="mt-0.5 font-mono text-[10px] tracking-wide text-accent">
-            {zoneBanner.subtitle}
-          </div>
+      {/* Quiet district banner OR City Run Loop stopwatch */}
+      {lapHud.visible && !openLandmark ? (
+        <div className="pointer-events-none fixed top-14 left-1/2 z-20 flex -translate-x-1/2 items-center gap-3 border-2 border-ink bg-paper/95 px-5 py-2 font-mono text-[13px] text-ink shadow-[4px_4px_0_#171512] tabular-nums sm:text-[14px]">
+          <span className="font-bold text-accent">RUN</span>
+          {lapHud.running ? (
+            <>
+              <span className="font-semibold">
+                {lapHud.liveSec.toFixed(1)}s
+              </span>
+              <span className="flex items-center gap-1.5" aria-hidden="true">
+                {[0, 1, 2].map((i) => (
+                  <span
+                    key={i}
+                    className={`inline-block h-2 w-2 rounded-full ${
+                      i < lapHud.checkpoints ? 'bg-accent' : 'bg-rule'
+                    }`}
+                  />
+                ))}
+              </span>
+            </>
+          ) : (
+            <span className="text-ink-2">cross start line to time lap</span>
+          )}
+          {lapHud.lastSec !== null && (
+            <span className="border-l border-rule pl-3 text-ink-2">
+              Lap {lapHud.laps}: {lapHud.lastSec.toFixed(1)}s
+            </span>
+          )}
+          {lapHud.bestSec !== null && (
+            <span className="text-ink-3">
+              Best {lapHud.bestSec.toFixed(1)}s
+            </span>
+          )}
         </div>
+      ) : (
+        zoneBanner &&
+        !openLandmark && (
+          <div className="pointer-events-none fixed top-14 left-1/2 z-20 -translate-x-1/2 border-2 border-ink bg-paper/95 px-4 py-1.5 text-center shadow-[4px_4px_0_#171512] transition-opacity">
+            <div className="font-serif text-lg leading-none text-ink">
+              {zoneBanner.name}
+            </div>
+            <div className="mt-0.5 font-mono text-[10px] tracking-wide text-accent">
+              {zoneBanner.subtitle}
+            </div>
+          </div>
+        )
       )}
 
       {/* Top-right HUD */}
@@ -578,6 +828,24 @@ export const ExploreView = ({
             +
           </button>
         </div>
+        <button
+          type="button"
+          onClick={() =>
+            setSeason((s) =>
+              s === 'winter'
+                ? 'spring'
+                : s === 'spring'
+                  ? 'summer'
+                  : s === 'summer'
+                    ? 'autumn'
+                    : 'winter',
+            )
+          }
+          title="Season synced to calendar month. Click to switch."
+          className="hidden cursor-pointer border-2 border-ink bg-paper/95 px-2.5 py-1 font-mono text-[11px] capitalize text-ink shadow-[3px_3px_0_#171512] transition-colors hover:bg-paper-2 md:inline-flex"
+        >
+          {season}
+        </button>
         <button
           type="button"
           onClick={() =>
@@ -680,7 +948,9 @@ export const ExploreView = ({
         className="pointer-events-none fixed right-3 bottom-12 z-20 hidden border-2 border-ink bg-paper/92 p-1.5 shadow-[3px_3px_0_#171512] md:block"
       >
         <div
-          className="relative bg-[#9ab082]"
+          className={`relative ${
+            season === 'winter' ? 'bg-[#dde5ec]' : 'bg-[#9ab082]'
+          }`}
           style={{ width: 88, height: 60 }}
         >
           {/* Running track oval hint */}
