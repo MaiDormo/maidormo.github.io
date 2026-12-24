@@ -77,12 +77,12 @@ export const SparsityFigure = () => {
   }, [pattern]);
 
   return (
-    <figure className="m-0">
-      <div className="border border-rule bg-paper p-3">
+    <figure className="m-0" data-reveal>
+      <div className="border border-rule bg-paper p-3 motion-safe:[&_canvas]:[animation:canvasEnter_1.1s_var(--ease-out-expo)_both]">
         <canvas
           ref={canvasRef}
           aria-hidden="true"
-          className="block aspect-square w-full"
+          className="block aspect-square w-full transition-[filter] duration-500 hover:[filter:contrast(1.12)]"
         />
       </div>
       <figcaption className="mt-3 font-mono text-meta text-ink-3">

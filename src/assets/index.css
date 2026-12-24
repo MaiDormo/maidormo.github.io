@@ -57,6 +57,17 @@
   }
 }
 
+@keyframes canvasEnter {
+  from {
+    opacity: 0;
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+  }
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;

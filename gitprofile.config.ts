@@ -29,11 +29,12 @@ const CONFIG = {
     {
       title: 'dist-patoh: distributed GPU hypergraph partitioning',
       date: '2026–27',
-      techStack: ['C++20', 'CUDA', 'MPI'],
+      techStack: ['C++20', 'CUDA', 'NCCL', 'MPI'],
       highlights: [
-        'M.S. thesis (in progress): a distributed multi-GPU hypergraph partitioner in **C++20, CUDA and MPI** for massive irregular sparse graphs.',
-        'Multilevel pipeline: parallel coarsening, recursive k-way partitioning and local refinement, targeting the load-imbalance and scheduling bottlenecks of standard GPU sparse kernels.',
-        'Currently testing multi-GPU scaling, memory usage and partition quality against established CPU and GPU baselines.',
+        'M.S. thesis (in progress): a GPU-resident distributed multilevel hypergraph partitioner that fits **multi-billion-pin graphs** without running out of GPU memory.',
+        'Uses contiguous vertex blocks, owned small hyperedges and sharded hubs; implements parallel GPU coarsening, a GPU coarsest solver and k-way refinement.',
+        'Profiled with **Nsight Systems/Compute** and cuobjdump. Coarsening is bitwise-deterministic, with unit/determinism coverage.',
+        'On 4× H200 NVL: cuts average 17.7% smaller than Zoltan PHG; a billion-pin graph ran 68.5× faster than Mt-KaHyPar Quality on 32 CPU threads.',
       ],
     },
     {
@@ -41,8 +42,8 @@ const CONFIG = {
       date: '2025',
       techStack: ['CUDA', 'C', 'OpenMP'],
       highlights: [
-        'Wrote and benchmarked CSR SpMV kernels on NVIDIA GPUs, combining thread-per-row and warp-per-row strategies based on matrix sparsity.',
-        'Reached competitive bandwidth with cuSPARSE on irregular matrices; diagnosed block-overscheduling bottlenecks that motivated the thesis.',
+        'Hybrid thread-per-row and warp-per-row CSR kernels on an NVIDIA A30; **649 GB/s**, 70% of peak, and 122 GFLOPS on a 2.4M-row matrix, 1.10× cuSPARSE.',
+        'Diagnosed a measured trade-off on a 226M-row matrix: the adaptive schedule dropped from 60.0 to 22.4 GB/s after >800k-block launch overscheduling.',
       ],
       codeUrl: 'https://github.com/MaiDormo/cuda-SpMV',
     },
@@ -51,7 +52,8 @@ const CONFIG = {
       date: '2025',
       techStack: ['MPI', 'OpenMP', 'C'],
       highlights: [
-        'Implemented a hybrid MPI + OpenMP Boruvka MST in C for dense graphs using a flat, cache-aligned symmetric adjacency matrix, **memory-mapped I/O (mmap)**, and bulk collectives; measured 2–32 rank scaling on a 64-core node.',
+        'Hybrid MPI + OpenMP Borůvka MST in C with a flat, cache-aligned symmetric adjacency matrix, **memory-mapped I/O (mmap)** and bulk collectives.',
+        'Scaled from 2 to 32 MPI ranks on one 64-thread node; best **12.9× speedup** on 40k vertices (32 ranks × 2 threads, computation only).',
       ],
       codeUrl: 'https://github.com/MaiDormo/parallel-mst',
     },
@@ -87,7 +89,8 @@ const CONFIG = {
       location: 'Trento, Italy',
       team: [],
       title: 'DWT-SVD watermarking',
-      description: 'Image watermarking that embeds singular values in high-entropy DWT blocks.',
+      description:
+        'Image watermarking that embeds singular values in high-entropy DWT blocks.',
       techStack: ['Python', 'Signal processing'],
       highlights: [
         '**Robust to compression, noise, and geometric transforms.**',
@@ -108,8 +111,8 @@ const CONFIG = {
       companyLink: 'https://bitmovin.com',
       companyLogo: '/logos/bitmovin.png',
       highlights: [
-        'Co-built **KAIROS** end-to-end, a live and on-demand AI video highlight pipeline using Go/Python workers, a **public MCP API**, and Terraform-managed GCP. Owned the video-analysis stage, workflow orchestration and the live pipeline.',
-        'Cut video processing latency **>10×** and removed **~1 min** of dead time per clip by switching the transcription engine, fixing CPU thread contention, and changing frame windowing from quadratic to linear.',
+        'Co-built **KAIROS** in a 2-intern team with Next.js/React, Supabase/RLS, Go/Python workers, a public MCP API and Terraform-managed GCP. Owned sport understanding, live pipeline orchestration and API/DB integration.',
+        'Cut sport transcription latency **>10×**, fixed a 12-thread contention bottleneck, tuned shot-detection batching and reduced frame windowing from quadratic to linear. Shipped to production with about 130 signups in the first two weeks.',
       ],
       technologies: [
         'Supabase',
@@ -136,7 +139,8 @@ const CONFIG = {
       companyLink: 'https://www.deda.com',
       companyLogo: '/logos/dedagroup.png',
       highlights: [
-        "Halved VM resource requirements by migrating the 'TEN' treasury application from Windows servers to Linux.",
+        "Migrated the 'TEN' treasury application from Windows to Linux, cutting VM resource requirements by **50%** measured with internal tooling.",
+        'Shipped HTMX features on a Java/Spring backend.',
       ],
       technologies: ['Java', 'Spring', 'HTMX', 'Linux'],
     },
@@ -150,9 +154,10 @@ const CONFIG = {
       to: 'Mar 2027',
       institutionLink: 'https://www.unitn.it',
       institutionLogo: '/logos/unitn.png',
-      score: 'Thesis (in progress): distributed GPU hypergraph partitioning (C++20, CUDA, MPI)',
+      score:
+        'Thesis (in progress): distributed GPU hypergraph partitioning (C++20, CUDA, MPI)',
       description:
-        'GPU programming and high-performance computing. Open to thesis-with-company Oct–Mar.',
+        'GPU programming and high-performance computing. EU citizen; available March 2027.',
     },
     {
       institution: 'University of Trento',

@@ -30,10 +30,10 @@ function observer(): IntersectionObserver {
       for (const entry of entries) {
         if (!entry.isIntersecting) continue;
         const el = entry.target as HTMLElement;
-        el.style.animation = `fadeUp .55s ${EASE} both`;
+        el.style.animation = `fadeUp .42s ${EASE} both`;
         show(el);
         kids(el).forEach((child, i) => {
-          child.style.animation = `fadeUp .55s ${EASE} ${0.08 + i * 0.05}s both`;
+          child.style.animation = `fadeUp .42s ${EASE} ${0.04 + i * 0.04}s both`;
         });
         io?.unobserve(el);
       }
