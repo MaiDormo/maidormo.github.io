@@ -34,16 +34,7 @@ export const Hero = ({ headline, tagline, social, resume }: HeroProps) => {
           {tagline}
         </p>
 
-        <p
-          data-reveal
-          className="mt-5 flex items-center gap-2.5 font-mono text-meta text-ink-2"
-        >
-          <span
-            aria-hidden="true"
-            className="relative inline-flex h-2 w-2 rounded-full bg-accent"
-          >
-            <span className="absolute inset-0 animate-ping rounded-full bg-accent opacity-40 motion-reduce:animate-none" />
-          </span>
+        <p data-reveal className="mt-5 font-mono text-meta text-ink-2">
           Available March 2027 · EU citizen
         </p>
 
