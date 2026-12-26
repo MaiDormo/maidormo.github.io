@@ -3,7 +3,7 @@ const CONFIG = {
   seo: {
     title: 'Elia Gatti | GPU, HPC & Distributed Systems Engineer',
     description:
-      'M.S. Computer Science, University of Trento (Mar 2027). GPU/HPC and distributed systems: CUDA, MPI, C++20, performance engineering. Thesis: distributed GPU hypergraph partitioning.',
+      'M.S. Computer Science, University of Trento (Mar 2027). GPU/HPC and distributed systems: CUDA, MPI, C++17, performance engineering. Thesis: GLADIUS distributed GPU hypergraph partitioning.',
     imageURL: 'https://maidormo.github.io/og.png',
   },
   googleAnalytics: { id: '' },
@@ -25,9 +25,9 @@ const CONFIG = {
 
   projects: [
     {
-      title: 'dist-patoh: distributed GPU hypergraph partitioning',
+      title: 'GLADIUS: distributed GPU hypergraph partitioning',
       date: '2026–27',
-      techStack: ['C++20', 'CUDA', 'NCCL', 'MPI'],
+      techStack: ['C++17', 'CUDA', 'NCCL', 'MPI'],
       context:
         'The question is whether a partitioning pipeline can keep billion-scale irregular graphs resident on GPUs without losing quality or determinism.',
       highlights: [
@@ -36,6 +36,7 @@ const CONFIG = {
         'Profiled with **Nsight Systems/Compute** and cuobjdump. Coarsening is bitwise-deterministic, with unit/determinism coverage.',
         'On 4× H200 NVL: cuts average 17.7% smaller than Zoltan PHG; a billion-pin graph ran 68.5× faster than Mt-KaHyPar Quality on 32 CPU threads.',
       ],
+      codeUrl: 'https://github.com/MaiDormo/gladius',
     },
     {
       title: 'Sparse matrix-vector multiplication (SpMV)',

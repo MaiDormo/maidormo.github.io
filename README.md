@@ -8,7 +8,7 @@ The site opens into an interactive 2D pixel-art village (**Explore** mode) with 
 
 - **Explore mode (`src/world/`)**: 44x30 tile map built with Kenney _Tiny Town_ (CC0) sprites, 8-way A\* click-to-walk with string-pulling, corner-sliding, local-time day/night lighting, calendar-synced seasons with dedicated spring/summer/autumn/winter tilesets, a kickable football pitch, and a lap timer on the North Park running track.
 - **Interactive demos (`src/demos/`)**:
-  - **HPC & GPU Lab**: tabbed modal for `dist-patoh` (4-GPU hypergraph partitioning), `cuda-SpMV` (CSR thread/warp/hybrid schedule and launch-cliff simulator), and `parallel-mst` (steppable Boruvka MST rounds).
+  - **HPC & GPU Lab**: tabbed modal for `GLADIUS` (4-GPU hypergraph partitioning), `cuda-SpMV` (CSR thread/warp/hybrid schedule and launch-cliff simulator), and `parallel-mst` (steppable Boruvka MST rounds).
   - **Quorum Tower**: 5-node Akka KV consistent-hash ring with per-node versions, node kill/revive, and `N/W/R` dials.
   - **Broadcast Booth**: adaptive bitrate stream simulator paired with the KAIROS football segment timeline and B.S. thesis.
 - **Read / CV mode (`src/components/sections/`)**: editorial view in paper (`#f6f3ec`), ink (`#171512`), and orange (`#c2470b`) using Instrument Serif, Plus Jakarta Sans, and JetBrains Mono. Press `/` or `⌘K` to open the command palette and switch modes or jump to sections.

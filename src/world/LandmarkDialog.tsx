@@ -152,7 +152,7 @@ export const LandmarkDialog = ({
               >
                 {(
                   [
-                    ['hypergraph', 'dist-patoh', 'M.S. Thesis'],
+                    ['hypergraph', 'GLADIUS', 'M.S. Thesis'],
                     ['spmv', 'cuda-SpMV', 'CUDA CSR'],
                     ['mst', 'parallel-mst', 'MPI + OpenMP'],
                   ] as const

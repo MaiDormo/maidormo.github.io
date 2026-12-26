@@ -171,7 +171,7 @@ export const BUILDINGS: BuildingDef[] = [
     id: 'hpc',
     tx: 33,
     ty: 9,
-    // Unified 4x4 Stone + Terracotta/Slate HPC & GPU Lab (dist-patoh, cuda-SpMV, parallel-mst)
+    // Unified 4x4 Stone + Terracotta/Slate HPC & GPU Lab (GLADIUS, cuda-SpMV, parallel-mst)
     tiles: [
       [
         [4, 4],
@@ -202,7 +202,7 @@ export const BUILDINGS: BuildingDef[] = [
     doorX: 35,
     doorY: 13,
     label: 'HPC & GPU Lab',
-    tag: 'dist-patoh · SpMV · MST',
+    tag: 'GLADIUS · SpMV · MST',
     playable: true,
     emblems: ['unitn'],
     glows: [

@@ -54,9 +54,9 @@
 % PROJECTS
 \section{Research \& Projects}
 
-\projecthead{dist-patoh: Distributed GPU Hypergraph Partitioning}{M.Sc. Thesis (In Progress), 2026--2027}
+\projectheadcode{GLADIUS: Distributed GPU Hypergraph Partitioning}{https://github.com/MaiDormo/gladius}{M.Sc. Thesis (In Progress), 2026--2027}
 \begin{itemize}[nosep, after=\strut, leftmargin=1.5em, itemsep=1pt, label=\color{accent}\textbullet]
-    \item Developing a GPU-resident distributed multilevel hypergraph partitioner in \textbf{C++20, CUDA, NCCL, and MPI} that fits multi-billion-pin hypergraphs without running out of GPU memory, where 32-core Zoltan runs out of memory and Mt-KaHyPar crashes. Uses a distributed layout (contiguous vertex blocks, owned small hyperedges, sharded hubs), parallel GPU coarsening, a GPU coarsest solver, and \textit{k}-way refinement; coarsening is bitwise-deterministic and covered by unit/determinism tests, with kernels profiled using Nsight Systems/Compute and cuobjdump.
+    \item Developing a GPU-resident distributed multilevel hypergraph partitioner in \textbf{C++17, CUDA, NCCL, and MPI} that fits multi-billion-pin hypergraphs without running out of GPU memory, where 32-core Zoltan runs out of memory and Mt-KaHyPar crashes. Uses a distributed layout (contiguous vertex blocks, owned small hyperedges, sharded hubs), parallel GPU coarsening, a GPU coarsest solver, and \textit{k}-way refinement; coarsening is bitwise-deterministic and covered by unit/determinism tests, with kernels profiled using Nsight Systems/Compute and cuobjdump.
     \item On 4$\times$ NVIDIA H200 NVL, cuts average \textbf{17.7\%} smaller than Zoltan PHG, and a billion-pin hypergraph runs \textbf{68.5$\times$} faster than Mt-KaHyPar Quality on 32 CPU threads with a lower cut.
 \end{itemize}
 

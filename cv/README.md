@@ -8,7 +8,7 @@ can rebuild it without leaving the repo.
   (`cmap`, `glyphtounicode`, `\pdfgentounicode`) is applied on pdfTeX only;
   XeTeX emits Unicode natively so it is skipped there.
 - `hpc.tex`: **default and master**. Headline `Software Engineer (HPC & GPU)`;
-  project order: `dist-patoh` thesis, SpMV, parallel MST, distributed KV;
+  project order: `GLADIUS` thesis (`github.com/MaiDormo/gladius`), SpMV, parallel MST, distributed KV;
   CTM achievement; no Guardian, no Hybrid V2.
 - `backend.tex`: full-stack/backend variant for Full-Stack/Backend roles. Headline
   `Software Engineer (Full-Stack, Backend & Cloud)`; bounded KAIROS ownership,
